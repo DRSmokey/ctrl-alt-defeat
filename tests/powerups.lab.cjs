@@ -18,7 +18,7 @@ const { chromium } = require('playwright-core');
     const R = { weapons: {}, passives: {} };
     for (const w of WIDS){
       const base = dps(w, 1), l5 = dps(w, 5);
-      R.weapons[w] = { L1: base.dps, L5: l5.dps, 'L5+dmg5': dps(w, 5, { dmg: 5 }).dps, 'L5+atk5': dps(w, 5, { atk: 5 }).dps, 'L5+area5': dps(w, 5, { area: 5 }).dps, 'L5+crit5': dps(w, 5, { crit: 5 }).dps, hitsL1: base.hits };
+      R.weapons[w] = { L1: base.dps, L5: l5.dps, 'L5+dmg5': dps(w, 5, { dmg: 5 }).dps, 'L5+atk5': dps(w, 5, { atk: 5 }).dps, 'L5+area5': dps(w, 5, { area: 5 }).dps, 'L5+crit5': dps(w, 5, { crit: 5 }).dps, 'L5+dual5': dps(w, 5, { dual: 5 }).dps, hitsL1: base.hits };
     }
     // movement
     const speed = boots => { fresh(); me.pass.boots = boots; const x0 = me.x; keys.add('ArrowRight'); for (let i = 0; i < 20; i++) update(0.05); keys.clear(); return me.x - x0; };
@@ -29,17 +29,19 @@ const { chromium } = require('playwright-core');
     // glasses: damage taken from one 20-dmg hit
     const taken = g => { fresh(); me.pass.glasses = g; me.iframe = 0; const h0 = me.hp; hurtPlayer(me, 20); return h0 - me.hp; };
     R.passives.glasses = { 0: taken(0), 5: taken(5), unit: 'HP lost per 20-dmg hit' };
-    // magnet: farthest gem distance that gets collected within 3 s
-    const reach = m => { fresh(); me.pass.magnet = m; let best = 0; for (let d = 40; d <= 400; d += 20){ pickups = [{ x: me.x + d, y: me.y, kind: 'xp', v: 1, life: 999, bob: 0 }]; me.xp = 0; for (let i = 0; i < 60; i++) update(0.05); if (me.xp > 0 || me.level > 1) best = d; } return best; };
-    R.passives.magnet = { 0: reach(0), 5: reach(5), unit: 'px pickup reach' };
+    // pickup radius (Zoom Lens): farthest gem distance that gets collected within 3 s
+    const reach = m => { fresh(); me.pass.area = m; let best = 0; for (let d = 40; d <= 400; d += 20){ pickups = [{ x: me.x + d, y: me.y, kind: 'xp', v: 1, life: 999, bob: 0 }]; for (let i = 0; i < 60; i++) update(0.05); if (!pickups.length) best = d; } return best; };
+    R.passives['area→pickup'] = { 0: reach(0), 5: reach(5), unit: 'px pickup reach' };
+    R.passives['dual (mouse L5 DPS)'] = { 0: dps('mouse', 5).dps.toFixed(1), 5: [1,2,3,4,5].map(d => dps('mouse', 5, { dual: d }).dps.toFixed(1)).join(' / '), unit: '(levels 1..5)' };
+    R.passives['dual (badge count L5)'] = { 0: badgeN({ pass: {} }, { lvl: 5 }), 5: badgeN({ pass: { dual: 5 } }, { lvl: 5 }), unit: 'badges' };
     // xpup: XP dropped by 100 kills of each enemy type
     const xpFrom = (lvl, type) => { srand(3); fresh(); me.pass.xpup = lvl; pickups = []; for (let i = 0; i < 100; i++){ const e = { x: 0, y: 0, type, xp: EDEF[type].xp, boss: false, hitCd: {} }; killEnemy(e, me); } return pickups.filter(u => u.kind === 'xp').reduce((s, u) => s + u.v, 0); };
     R.passives.xpup = {}; for (const ty of ['usb', 'inkjet', 'router', 'fax', 'laser']) R.passives.xpup[ty] = { 0: xpFrom(0, ty), 5: xpFrom(5, ty), expected5: Math.round(EDEF[ty].xp * 100 * 1.75) };
     return R;
   });
   const f = n => (typeof n === 'number' ? n.toFixed(1) : n).toString().padStart(9);
-  console.log('WEAPON DPS (20 s vs 24 static dummies)\n' + 'weapon'.padEnd(10) + ['L1', 'L5', 'L5+dmg5', 'L5+atk5', 'L5+area5', 'L5+crit5'].map(s => s.padStart(9)).join(''));
-  for (const [w, r] of Object.entries(out.weapons)) console.log(w.padEnd(10) + [r.L1, r.L5, r['L5+dmg5'], r['L5+atk5'], r['L5+area5'], r['L5+crit5']].map(f).join(''));
+  console.log('WEAPON DPS (20 s vs 24 static dummies)\n' + 'weapon'.padEnd(10) + ['L1', 'L5', 'L5+dmg5', 'L5+atk5', 'L5+area5', 'L5+crit5', 'L5+dual5'].map(s => s.padStart(9)).join(''));
+  for (const [w, r] of Object.entries(out.weapons)) console.log(w.padEnd(10) + [r.L1, r.L5, r['L5+dmg5'], r['L5+atk5'], r['L5+area5'], r['L5+crit5'], r['L5+dual5']].map(f).join(''));
   console.log('\nPASSIVES (level 0 -> 5)');
   for (const [k, v] of Object.entries(out.passives)) if (k !== 'xpup') console.log(k.padEnd(10), v[0], '->', v[5], v.unit);
   console.log('xpup (XP from 100 kills):'); for (const [ty, v] of Object.entries(out.passives.xpup)) console.log('  ' + ty.padEnd(8), v[0], '->', v[5], '(expected ~' + v.expected5 + ')');

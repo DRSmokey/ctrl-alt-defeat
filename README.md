@@ -53,6 +53,8 @@ scores its value (USB 1, Inkjet 2, Router 3, Fax 4, Laserjet 6, Golem 50, Ink Bl
 Main Printer 1000 — `pts` in `EDEF`, `PTS` in `server.js`) plus 2 points per second survived.
 Each entry also stores the final loadout (weapons + patches with levels) of every admin.
 Older seasons stay viewable via the season selector (`archive` in `data/highscores.json`).
+When a balancing change makes old scores incomparable, bump `RULES` in `server.js`: on the next start
+a non-empty current season is archived automatically and the next season begins.
 
 Scores are **recorded by the server only**. Every run (solo too) streams 20 Hz snapshots through
 the server, which counts the points itself (a printer that vanishes from the snapshots was
@@ -69,8 +71,13 @@ and must be updated when balancing changes.
   (`TEAM_XP_PER_PLAYER`). On a team level-up every admin picks a card at the same time; the shift
   resumes when all are done. Late joiners start at the team level and pick catch-up cards while the
   others keep playing (they are protected meanwhile).
+- **XP curve:** the XP needed per level grows +32 % up to level 10, then only +15 % per level
+  (`xpGrowth` in `index.html`, `XP_NEED` in `server.js` — keep both in sync), so late levels stay reachable.
 - Classes: Sysadmin 135 speed / +20 % damage, Helpdesk 172 speed / 85 HP, DevOps 125 speed /
   10 % less damage taken / 0.9 HP/s regen. Every level adds +2 % damage; printer HP doubles every 110 s.
+- **Dual Monitor** patch: each attack has a 15/30/45/60/80 % chance (level 1-5) to fire again ~0.12 s
+  later (mouse/toner/keyboard slightly offset, whip strikes behind you, ping picks new targets,
+  shout pulses twice); +1 ID badge at level 3 and 5. **Zoom Lens** also adds +20 % RAM pickup radius per level.
 - Coffee: 3 % drop, heals 25 % max HP, +20 % speed for 5 s. Revive: 80 px, 2 s, reviver takes half damage.
 - Balance is measured, not guessed: `npm run lab` (weapon DPS / passive effects) and
   `npm run lab:survival -- [file] [seeds]` (bot plays every class, survival time per class).

@@ -4,7 +4,7 @@ name: ctrl-alt-defeat
 services:
   game:
     build: .
-    image: ctrl-alt-defeat:1.4
+    image: ctrl-alt-defeat:1.5
     restart: unless-stopped
     init: true
     read_only: true

@@ -456,18 +456,20 @@ const WDEF = {
   whip:     { name: 'Ethernet Whip',    desc: 'Cracks a cable in a wide cone.', cd: 1.1, stats: l => `dmg ${24+(l-1)*7} · cone` },
 };
 const WIDS = Object.keys(WDEF);
+const DUAL_CH = [0, .15, .3, .45, .6, .8];          // Dual Monitor: echo chance per level
 const PDEF = {
   coffee:  { name: 'Hot Coffee',        desc: '+20 max HP and heals you. Lukewarm, but it works.', stats: l => `+${l*20} max HP total` },
   dmg:     { name: 'Mechanical Keyboard', desc: '+12% damage per level. Loud, cathartic.', stats: l => `+${l*12}% dmg` },
   atk:     { name: 'Overclock',          desc: '+12% attack speed per level — faster shots, faster aura ticks, faster badges.', stats: l => `+${l*12}% atk spd` },
   boots:   { name: 'Cat6 Boots',         desc: '+8% move speed per level.', stats: l => `+${l*8}% speed` },
-  area:    { name: 'Zoom Lens',          desc: '+12% area per level — bigger aura, whip, badges, ping splash, projectiles; longer toner range.', stats: l => `+${l*12}% area` },
+  area:    { name: 'Zoom Lens',          desc: '+12% area per level — bigger aura, whip, badges, ping splash, projectiles; longer toner range — and +20% RAM pickup radius.', stats: l => `+${l*12}% area · +${l*20}% pickup` },
   xpup:    { name: 'RAID Learning',      desc: '+15% XP from every printer you destroy, per level.', stats: l => `+${l*15}% XP` },
-  magnet:  { name: 'Badge Reel',         desc: '+40% pickup radius per level.', stats: l => `+${l*40}% pickup` },
+  dual:    { name: 'Dual Monitor',       desc: 'Your second screen mirrors attacks: each attack has a chance to fire again (mouse/toner/keyboard slightly offset, whip strikes behind you, ping picks new targets, shout pulses twice). +1 ID badge at level 3 and 5.', stats: l => `${Math.round(DUAL_CH[l]*100)}% echo${l >= 3 ? ' · +' + (l >= 5 ? '2 badges' : '1 badge') : ''}` },
   crit:    { name: 'Critical Thinking',  desc: '+8% crit chance per level (crits hit ×2).', stats: l => `${5+l*8}% crit` },
   glasses: { name: 'Safety Glasses',     desc: '−8% damage taken per level. Blue-light approved.', stats: l => `−${l*8}% dmg taken` },
 };
 const PIDS = Object.keys(PDEF);
+const LEGACY_P = { magnet: 'Badge Reel (retired in season 3)' };   // patch ids that only exist in archived scores
 const EDEF = {
   usb:    { hp: 6,   spd: 132, r: 9,  dmg: 4,  xp: 1, pts: 1,  name: 'Cursed USB' },
   inkjet: { hp: 14,  spd: 58,  r: 14, dmg: 8,  xp: 2, pts: 2,  name: 'Possessed Inkjet' },
@@ -668,6 +670,7 @@ function addProj(p, x, y, ang, spd, dmg, life, kind, r, pierce, home){
 function wDmg(p, base){ return base * p.chDmg * (1 + .12 * (p.pass.dmg || 0)) * (1 + .02 * ((p.level || 1) - 1)); }   // +2 % per level
 function moveSpeed(p){ return p.speed * (1 + .08 * (p.pass.boots || 0)) * ((p.buffT || 0) > 0 ? 1.2 : 1); }   // boots + coffee rush
 function areaMul(p){ return p.chArea * (1 + .12 * (p.pass.area || 0)); }
+function badgeN(p, w){ const d = p.pass.dual || 0; return 1 + w.lvl + (d >= 3 ? 1 : 0) + (d >= 5 ? 1 : 0); }   // Dual Monitor adds badges
 function badgeGeom(p){ const a = areaMul(p); return { R: 78, hr: 12 * a, sz: a }; }   // Zoom Lens grows the badges, not the orbit (close printers stay covered)
 function atkMul(p){ return 1 + .12 * (p.pass.atk || 0); }
 function popText(x, y, s, c, big){ texts.push({ x: x + rnd(-6,6), y: y - 14, s, life: .7, c, big }); }
@@ -736,13 +739,14 @@ function hurtPlayer(p, dmg){
 // on a team level-up every admin picks a card at the same time.
 let teamXp = 0, teamLevel = 1, teamBase = 8;
 const TEAM_XP_PER_PLAYER = .55;
+const xpGrowth = L => L <= 10 ? 1.32 : 1.15;   // XP needed per level: +32 % up to level 10, then +15 % (keep in sync with server.js)
 function teamScale(){ return 1 + TEAM_XP_PER_PLAYER * (Math.max(1, players.filter(p => !p.out).length) - 1); }
 function teamNext(){ return Math.round(teamBase * teamScale()); }
 function syncTeamXp(){ const nx = teamNext(); for (const q of players){ q.xp = teamXp; q.next = nx; } }
 function gainXp(p, v){
   teamXp += v;
   for (let nx = teamNext(); teamXp >= nx; nx = teamNext()){
-    teamXp -= nx; teamLevel++; teamBase = Math.round(teamBase * 1.32);
+    teamXp -= nx; teamLevel++; teamBase = Math.round(teamBase * xpGrowth(teamLevel));
     if (teamLevel > runMaxLvl) runMaxLvl = teamLevel;
     for (const q of players) if (!q.out){ q.level = teamLevel; q.pending++; }
     if (players.length > 1 && me) bigEvent('TEAM LEVEL ' + teamLevel + '!', '#54c8ff', me.x, me.y - 70);
@@ -864,7 +868,8 @@ function applySnap(S){
     p.hp = hp; p.maxhp = mhp; p.dn = Math.max(0, dn); p.out = dn < 0; if (a[16]) p.speed = a[16]; p.level = lv; p.kills = kl; p.xp = xp; p.next = nx; p.face = face;
     p.weapons = [];
     for (let i = 0; i < wflat.length; i += 3) p.weapons.push({ id: WIDS[wflat[i]], lvl: wflat[i+1], ang: wflat[i+2] });
-    p.pass.area = a[14];
+    p.pass = { area: a[14] };
+    if (Array.isArray(a[17])) for (let i = 0; i + 1 < a[17].length; i += 2) if (PIDS[a[17][i]]) p.pass[PIDS[a[17][i]]] = a[17][i + 1];
     seen.add(id);
   }
   players = players.filter(p => seen.has(p.id) || p.id === myId);
@@ -1057,7 +1062,7 @@ function renderScores(){
   let h = `<tr><th>#</th><th class="who">${hsTab === 'solo' ? 'ADMIN' : 'TEAM'}</th>${byTime ? '' : '<th>SCORE</th>'}<th>TIME</th><th>KILLS</th><th>LVL</th><th>BOSS</th><th>DATE</th>${adminKey ? '<th></th>' : ''}</tr>`;
   rows.forEach((r, i) => {
     const kit = p => (p.w || p.p) ? `<div class="kit">${(p.w || []).map(([id, l]) => `<span class="chip wp" title="${(WDEF[id] || {}).name || id} · level ${l}"><canvas class="wg" data-w="${id}" width="28" height="28"></canvas>${l}</span>`).join('')}`
-      + `${(p.p || []).map(([id, l]) => `<span class="chip" title="${(PDEF[id] || {}).name || id} · level ${l}">${MAN_P[id] || '⬆'}${l}</span>`).join('')}</div>` : '';
+      + `${(p.p || []).map(([id, l]) => `<span class="chip" title="${(PDEF[id] || {}).name || LEGACY_P[id] || id} · level ${l}">${MAN_P[id] || '⬆'}${l}</span>`).join('')}</div>` : '';
     const who = r.players.map(p => `<div class="pl1">${escapeHtml(p.n)}<span class="cls">${short[p.c] || p.c}</span>${kit(p)}</div>`).join('');
     const d = new Date(r.date);
     h += `<tr class="r${i + 1}${r.id === myHsId ? ' mine' : ''}"><td class="rk">${i + 1}</td><td class="who">${who}</td>${byTime ? `<td><b>${fmtT(r.time)}</b></td>` : `<td><b style="color:var(--amber)">${(r.score || 0).toLocaleString('en-US')}</b></td><td>${fmtT(r.time)}</td>`}<td>${r.kills}</td><td>${r.level}</td>`
@@ -1123,7 +1128,7 @@ const MAN_BOOST = { mouse: 'Keyboard · Overclock · Critical Thinking (Zoom Len
   shout: 'Keyboard · Overclock (faster ticks) · Zoom Lens (radius) · Critical Thinking', badge: 'Keyboard · Overclock (faster spin) · Zoom Lens (badge size) · Critical Thinking',
   ping: 'Keyboard · Overclock · Zoom Lens (splash radius) · Critical Thinking', keyboard: 'Keyboard · Overclock · Zoom Lens (size) · Critical Thinking',
   whip: 'Keyboard · Overclock · Zoom Lens (reach) · Critical Thinking' };
-const MAN_P = { coffee: '☕', dmg: '⌨️', atk: '⚡', boots: '👟', area: '🔍', xpup: '📚', magnet: '🧲', crit: '🎯', glasses: '🥽' };
+const MAN_P = { coffee: '☕', dmg: '⌨️', atk: '⚡', boots: '👟', area: '🔍', xpup: '📚', dual: '🖥️', magnet: '🧲', crit: '🎯', glasses: '🥽' };
 const MAN_PICK = [
   { kind: 'xp', name: 'RAM Stick', tags: ['XP'], desc: 'Dropped by every printer. Walk close and it flies to you (80 px pickup radius, more with Badge Reel). Fill the blue bar to level up.' },
   { kind: 'coffee', name: 'Hot Coffee', tags: ['+25 % HP', 'RUSH'], desc: 'Heals 25 % of your max HP and gives +20 % speed for 5 s. 3 % drop chance per printer, guaranteed from Toner Golems and the Main Printer.' },
@@ -1459,28 +1464,40 @@ function movePlayer(p, mx, my, dt){
   p.hitFlash = Math.max(0, p.hitFlash - dt);
   if (p.buffT > 0) p.buffT -= dt;
 }
+function dualRoll(p){ return Math.random() < DUAL_CH[p.pass.dual || 0]; }
+function shoutPulse(p, w){
+  const R = (90 + (w.lvl-1)*20) * areaMul(p), dmg = wDmg(p, 4 + (w.lvl-1)*2);
+  let hitAny = false;
+  for (const e of enemies) if (e.hp > 0 && dist(p.x, p.y, e.x, e.y) < R + e.r){ hurtEnemy(e, dmg, false, p); hitAny = true; }
+  if (hitAny){ netEvents.f.push([Math.round(p.x), Math.round(p.y), Math.round(R), 2]); if (p === me) blip(90, .1, 'triangle', .035, 30); }
+}
 function updateWeapons(p, dt){
   const as = 1 + .12 * (p.pass.atk || 0);
+  const q = p.echoQ = p.echoQ || [];                 // Dual Monitor: mirrored attacks fire ~0.12 s later
+  for (let i = q.length - 1; i >= 0; i--){
+    if (q[i][0] > t) continue;
+    const w = q[i][1]; q.splice(i, 1);
+    if (!p.weapons.includes(w)) continue;
+    if (w.id === 'shout') shoutPulse(p, w); else fireWeapon(p, w, true);
+  }
   for (const w of p.weapons){
     if (w.id === 'shout'){
       w.t -= dt;
       if (w.t <= 0){
         w.t = .5 / as;                                   // Overclock: faster aura ticks
-        const R = (90 + (w.lvl-1)*20) * areaMul(p), dmg = wDmg(p, 4 + (w.lvl-1)*2);
-        let hitAny = false;
-        for (const e of enemies) if (e.hp > 0 && dist(p.x, p.y, e.x, e.y) < R + e.r){ hurtEnemy(e, dmg, false, p); hitAny = true; }
-        if (hitAny){ netEvents.f.push([Math.round(p.x), Math.round(p.y), Math.round(R), 2]); if (p === me) blip(90, .1, 'triangle', .035, 30); }
+        shoutPulse(p, w);
+        if (dualRoll(p)) q.push([t + .12, w]);
       }
       continue;
     }
     if (w.id === 'badge'){ w.ang += dt * 3.2 * as; continue; }   // Overclock: faster orbit
     w.t -= dt;
-    if (w.t <= 0){ fireWeapon(p, w); w.t = WDEF[w.id].cd / as; }
+    if (w.t <= 0){ fireWeapon(p, w); w.t = WDEF[w.id].cd / as; if (dualRoll(p)) q.push([t + .12, w]); }
   }
 }
-function fireWeapon(p, w){
+function fireWeapon(p, w, echo){
   const l = w.lvl, aim = nearestEnemy(p.x, p.y, 650);
-  const ang = aim ? Math.atan2(aim.y - p.y, aim.x - p.x) : p.face;
+  const ang = (aim ? Math.atan2(aim.y - p.y, aim.x - p.x) : p.face) + (echo && w.id !== 'whip' && w.id !== 'ping' ? (Math.random() < .5 ? -.22 : .22) : 0);   // echo: slightly offset
   switch (w.id){
     case 'mouse': addProj(p, p.x, p.y, ang, 460, wDmg(p, 14 + (l-1)*6), 1.4, 'cursor', 6 * areaMul(p), l >= 3 ? 1 : 0, 3); if (p === me) sndShot(); break;
     case 'toner': { const n = 4 + (l >= 3 ? 1 : 0) + (l >= 5 ? 1 : 0);
@@ -1489,7 +1506,8 @@ function fireWeapon(p, w){
     case 'keyboard': { const a2 = ang; projs.push({ x: p.x, y: p.y, vx: Math.cos(a2)*380, vy: Math.sin(a2)*380, dmg: wDmg(p, 20 + (l-1)*7), life: 1.5, kind: 'key', r: 11 * areaMul(p), pierce: 99, hit: [], home: 0, boomer: true, phase: 0, ang: a2, own: p });
       if (p === me) sndShot(); break; }
     case 'ping': {
-      const cands = enemies.filter(e => e.hp > 0 && dist(p.x, p.y, e.x, e.y) < 520).sort((a,b) => dist(p.x,p.y,a.x,a.y) - dist(p.x,p.y,b.x,b.y)).slice(0, 1 + l);
+      const cands = enemies.filter(e => e.hp > 0 && dist(p.x, p.y, e.x, e.y) < 520 && !(echo && w.zapped && w.zapped.has(e))).sort((a,b) => dist(p.x,p.y,a.x,a.y) - dist(p.x,p.y,b.x,b.y)).slice(0, 1 + l);
+      if (!echo) w.zapped = new Set(cands);            // the echo strikes different printers
       for (const e of cands){
         zaps.push({ x: e.x, y: e.y, life: .18 }); netEvents.f.push([Math.round(e.x), Math.round(e.y), 0, 1]);
         const pd = wDmg(p, 22 + (l-1)*6), SR = 36 * areaMul(p);
@@ -1502,7 +1520,7 @@ function fireWeapon(p, w){
       break; }
     case 'whip': {
       const aim2 = aim || { x: p.x + Math.cos(ang)*100, y: p.y + Math.sin(ang)*100 };
-      const ca = Math.atan2(aim2.y - p.y, aim2.x - p.x), range = 150 * areaMul(p);
+      const ca = Math.atan2(aim2.y - p.y, aim2.x - p.x) + (echo ? Math.PI : 0), range = 150 * areaMul(p);   // echo cracks behind you
       fx.push({ kind: 'cone', x: p.x, y: p.y, ang: ca, life: .22, r: range });
       netEvents.f.push([Math.round(p.x), Math.round(p.y), Math.round(ca*10)/10, 0]);
       for (const e of enemies){
@@ -1550,7 +1568,7 @@ function update(dt){
   updateEnemies(dt);
   updateProjectiles(dt);
 
-  const magR = p => 80 * (1 + .4 * (p.pass.magnet || 0));
+  const magR = p => 80 * (1 + .2 * (p.pass.area || 0));   // Zoom Lens also widens the RAM pickup radius
   for (const u of pickups){
     u.bob += dt * 3;
     for (const p of alivePlayers()){
@@ -1656,7 +1674,7 @@ function updateProjectiles(dt){
     if (p.out) continue;
     for (const w of p.weapons){
       if (w.id !== 'badge') continue;
-      const n = 1 + w.lvl, { R, hr } = badgeGeom(p), cd = .6 / atkMul(p);
+      const n = badgeN(p, w), { R, hr } = badgeGeom(p), cd = .6 / atkMul(p);
       for (let i = 0; i < n; i++){
         const ba = w.ang + (i / n) * Math.PI * 2;
         const bx = p.x + Math.cos(ba) * R, by = p.y + Math.sin(ba) * R;
@@ -1767,7 +1785,7 @@ function drawAdmin(x, y, p, isMe){
       ctx.fillStyle = 'rgba(255,200,87,.05)'; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
     }
     if (w.id === 'badge'){
-      const n = 1 + w.lvl, { R, sz } = badgeGeom(p);
+      const n = badgeN(p, w), { R, sz } = badgeGeom(p);
       for (let i = 0; i < n; i++){
         const a = w.ang + (i / n) * Math.PI * 2;
         ctx.save(); ctx.translate(x + Math.cos(a) * R, y + Math.sin(a) * R); ctx.rotate(a + Math.PI/2); ctx.scale(sz, sz);

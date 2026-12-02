@@ -92,9 +92,20 @@ if (!hs.season) {
     hs = { season: SEASON, name: SEASON_NAME, solo: [], multi: [],
       archive: [{ season: 1, name: 'Season 1 · ranked by time', rankedBy: 'time', solo: hs.solo, multi: hs.multi }] };
     saveJson(HS_FILE, hs); console.log('highscores: season 1 archived, season 2 started');
-  } else hs = { season: 1, name: 'Season 1 · ranked by points', solo: [], multi: [], archive: [] };   // fresh install
+  } else hs = { season: 1, name: 'Season 1 · ranked by points', rules: 3, solo: [], multi: [], archive: [] };   // fresh install
 }
 hs.archive = hs.archive || [];
+// Rules version: bump RULES when balancing makes old scores incomparable. On start, a non-empty
+// current season is archived and the next season begins (season 3 = Dual Monitor + flatter XP curve).
+const RULES = 3;
+if (!hs.rules || hs.rules < RULES) {
+  if (hs.solo.length + hs.multi.length) {
+    hs.archive.unshift({ season: hs.season, name: hs.name, rankedBy: 'points', solo: hs.solo, multi: hs.multi });
+    hs.season++; hs.name = `Season ${hs.season} · ranked by points`; hs.solo = []; hs.multi = [];
+    console.log(`highscores: season ${hs.season - 1} archived, season ${hs.season} started`);
+  }
+  hs.rules = RULES; saveJson(HS_FILE, hs);
+}
 const hsSort = (a, b) => (b.score - a.score) || (b.time - a.time) || (a.date - b.date);
 function insertScore(entry) {
   const list = entry.players.length > 1 ? 'multi' : 'solo';
@@ -115,13 +126,13 @@ const CLS = [
   { id: 'devops',   hp: 135, spd: 125,        dmg: 1 },
 ];
 const WIDS = ['mouse', 'toner', 'shout', 'badge', 'ping', 'keyboard', 'whip'];          // WDEF order
-const PIDS = ['coffee', 'dmg', 'atk', 'boots', 'area', 'xpup', 'magnet', 'crit', 'glasses'];   // PDEF order
+const PIDS = ['coffee', 'dmg', 'atk', 'boots', 'area', 'xpup', 'dual', 'crit', 'glasses'];   // PDEF order
 const WDMG = { mouse: [14, 6], toner: [9, 3], shout: [4, 2], badge: [9, 2], ping: [22, 6], keyboard: [20, 7], whip: [24, 7] };   // base, +per level
 const PTS = [1, 2, 3, 4, 6, 50, 1, 1000];          // points per printer type, EIDS order: usb inkjet router fax laser golem blob boss
 const PTS_PER_SECOND = 2;
 const MAX_HP_BONUS = 100, MAX_SPEED_MUL = 1.4 * 1.2, MAX_WEAPONS = 6, MAX_WLVL = 5;   // boots 5 x coffee rush
 const XP_NEED = [0, 0];                // total XP needed to reach level L
-for (let L = 2, next = 8, sum = 0; L <= 200; L++) { sum += next; XP_NEED[L] = sum; next = Math.round(next * 1.32); }
+for (let L = 2, next = 8, sum = 0; L <= 200; L++) { sum += next; XP_NEED[L] = sum; next = Math.round(next * (L <= 10 ? 1.32 : 1.15)); }   // = xpGrowth() in index.html
 const fmtNames = r => [...r.roster.values()].map(p => p.n).join(', ');
 
 function witness(room, S) {
