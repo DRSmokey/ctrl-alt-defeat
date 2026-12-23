@@ -40,6 +40,17 @@
   .lvlcard{background:var(--panel);border:1px solid #3a4460;border-radius:12px;padding:18px;width:230px;cursor:pointer;
     transition:transform .12s,border-color .12s;text-align:left;font-family:inherit;color:var(--ink)}
   .lvlcard:hover{transform:translateY(-5px);border-color:var(--amber)}
+  #cards.ban .lvlcard{border-color:var(--red)} #cards.ban .lvlcard:hover{border-color:var(--red);background:#2a1a22} #cards.ban .num{color:var(--red);border-color:var(--red)}
+  .cardacts{display:flex;gap:12px;justify-content:center;margin-top:16px} .cardacts .mbtn:disabled{opacity:.35;cursor:default;border-color:#3a4460} .cardacts .mbtn.on{border-color:var(--red);color:var(--red)}
+  .dmgwrap{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;max-width:1180px;max-height:44vh;overflow:auto;margin-top:10px}
+  .dmgcard{background:var(--panel);border:1px solid #333c55;border-radius:10px;padding:10px 14px;width:270px;text-align:left;line-height:1.5;font-size:12px}
+  .dmgcard.mine{border-color:var(--lime)} .dmgcard h4{margin:0 0 6px;font-size:13px;color:var(--ink);display:flex;justify-content:space-between} .dmgcard h4 span{color:var(--amber)}
+  .dmgrow{display:grid;grid-template-columns:18px 1fr auto;gap:6px;align-items:center;margin:3px 0} .dmgrow canvas{width:16px;height:16px}
+  .dmgbar{height:12px;background:#12151d;border-radius:3px;overflow:hidden} .dmgbar i{display:block;height:100%;background:var(--cyan)}
+  .dmgfoot{margin-top:7px;padding-top:6px;border-top:1px solid #2a3248;color:var(--dim)}
+  #ptrBadge{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9;pointer-events:none;background:#25141b;border:1px solid var(--red);color:var(--red);border-radius:6px;padding:2px 12px;font-size:11px;font-weight:700;letter-spacing:1px;white-space:nowrap}
+  #start:not(.hidden) ~ #ptrBadge{display:none}      /* the menu shows #ptrNote instead */
+  #ptrNote{max-width:860px;border:1px dashed var(--red);border-radius:10px;padding:10px 16px;margin:0 auto 14px;font-size:12px;line-height:1.6;color:var(--dim)} #ptrNote b{color:var(--ink)} #ptrNote h4{margin:0 0 4px;color:var(--red);letter-spacing:1px}
   .lvlcard .num{float:right;font-size:14px;font-weight:700;padding:2px 9px;color:var(--amber);border-color:var(--amber)}
   .lvlcard .badge{font-size:10px;letter-spacing:2px;color:var(--amber)}
   .lvlcard h3{margin:4px 0 2px;font-size:16px}
@@ -218,6 +229,9 @@
     <h1>CTRL-ALT-DEFEAT<span class="sub">▓ PRINTER UPRISING · LAN CO-OP ▓</span></h1>
     <div class="tagline">Survive the printer uprising — alone, or together with up to 3 colleagues on the LAN.</div>
 
+    <div id="ptrNote" class="hidden"><h4>⚠ PUBLIC TEST REALM · SEASON 4 · <span id="ptrVer"></span></h4>
+      Please test: <b>new revive system</b>, <b>reroll &amp; banish</b> on level-up, <b>minimap</b> (M), <b>spectating</b>, <b>kill streaks</b>, <b>damage statistics</b> and a <b>weaker Helpdesk Shout</b>.
+      Anything may still change, scores here don't count and will be wiped. Feedback goes to the 🎫 HELPDESK on this server.</div>
     <div id="stepMode">
       <label class="namefield">YOUR NAME <input class="txt" id="nameIn" placeholder="Admin" maxlength="16" autocomplete="off"></label>
       <div class="modes">
@@ -258,7 +272,7 @@
           <li><b>The host's browser runs the game</b> — host, keep that tab open, or the shift ends for everyone.</li>
         </ol>
         <div class="ctl"><span class="key">WASD</span> / <span class="key">← ↑ → ↓</span> move &nbsp;·&nbsp; weapons fire <b>automatically</b> &nbsp;·&nbsp; collect green RAM for XP &nbsp;·&nbsp;
-          stand next to a downed colleague for 2 s to revive them &nbsp;·&nbsp; co-op shares one XP bar &nbsp;·&nbsp; <span class="key">1</span> <span class="key">2</span> <span class="key">3</span> pick an upgrade &nbsp;·&nbsp; <span class="key">P</span> pause (host only)<br>
+          stand next to a downed colleague to revive them (more helpers = faster) &nbsp;·&nbsp; co-op shares one XP bar &nbsp;·&nbsp; <span class="key">1</span> <span class="key">2</span> <span class="key">3</span> pick an upgrade (<span class="key">R</span> reroll, <span class="key">B</span> banish) &nbsp;·&nbsp; <span class="key">M</span> minimap &nbsp;·&nbsp; <span class="key">P</span> pause (host only)<br>
           Found a bug or have an idea? Open a ticket at the <b>🎫 HELPDESK</b>. Scores are verified by the server — tampering gets you disqualified.</div>
       </div>
     </div>
@@ -348,11 +362,15 @@
     <button class="ghostbtn" id="btnAdminCancel">cancel</button>
   </div>
 
+  <div id="ptrBadge" class="hidden"></div>
+
   <div id="levelup" class="overlay hidden">
     <h1 style="font-size:26px">SYSTEM UPDATE ▸ LEVEL <span id="lvlNum">2</span></h1>
     <div class="tagline" style="margin-bottom:18px" id="lvlSub">Choose a patch.</div>
     <div id="cards"></div>
     <div class="small">click a card or press <span class="key">1</span> <span class="key">2</span> <span class="key">3</span></div>
+    <div class="cardacts"><button class="mbtn" id="btnReroll"></button><button class="mbtn" id="btnBanish"></button></div>
+    <div class="small hidden" id="banHint" style="color:var(--red)">Pick the card you never want to see again in this shift.</div>
   </div>
 
   <div id="dead" class="overlay hidden">
@@ -433,6 +451,15 @@ addEventListener('keydown', e => {
     const card = document.querySelectorAll('#cards .lvlcard')[pick[1] - 1];
     if (card){ e.preventDefault(); card.click(); return; }
   }
+  if (state === 'playing' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey){
+    if (cardsOpen() && e.code === 'KeyR'){ cardReroll(); return; }
+    if (cardsOpen() && e.code === 'KeyB'){ toggleBan(); return; }
+    if (e.code === 'KeyM') setMap(!mapOn);
+    if (me && me.out && !cardsOpen()){
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) spectate(-1);
+      if (['ArrowRight', 'KeyD', 'Space'].includes(e.code)) spectate(1);
+    }
+  }
   keys.add(e.code);
   if (e.code === 'KeyP' && isHost() && (st === 0 || st === 4)) st = st === 0 ? 4 : 0;
   audio(); sendInput(true);
@@ -444,7 +471,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) clear
 
 /* ---------- world / defs (shared) ---------- */
 const ARENA_W = 3400, ARENA_H = 2600;
-const REVIVE_R = 80, REVIVE_T = 2;           // revive: stand within 80 px for 2 s
+const REVIVE_R = 80, REVIVE_T = 2;           // revive: 2 s within 80 px for one helper, n helpers are n times as fast
+const DOWN_T = 25, DOWN_SPEED = .25;         // downed: 25 s to be rescued, crawling at 25 % speed
+const REVIVE_KEEP = 3, REVIVE_HP = .5, REVIVE_INV = 3;   // progress is kept 3 s without a helper; back with 50 % HP + 3 s invulnerable
 const CHARS = [
   { id: 'sysadmin', name: 'Mid-Level Sysadmin', hp: 110, spd: 135, weapon: 'mouse',
     perk: 'Tenure bonus: +20% damage on every weapon. Boring, effective.', dmgMul: 1.2 },
@@ -456,7 +485,7 @@ const CHARS = [
 const WDEF = {
   mouse:    { name: 'Wireless Mouse',   desc: 'Auto-fires homing cursors at the nearest threat; pierces from level 3.', cd: .6, stats: l => `dmg ${14+(l-1)*6}${l >= 3 ? ' · pierces 1' : ''}` },
   toner:    { name: 'Toner Spray',      desc: 'Shotgun blast of cursed toner at close-to-mid range.', cd: 1.1, stats: l => `${4+(l>=3?1:0)+(l>=5?1:0)} pellets · dmg ${9+(l-1)*3}` },
-  shout:    { name: 'Helpdesk Shout',   desc: '"Have you tried turning it off?" Damaging aura.', cd: 5, stats: l => `dmg ${4+(l-1)*2} · r ${90+(l-1)*20}` },
+  shout:    { name: 'Helpdesk Shout',   desc: '"Have you tried turning it off?" Damaging aura.', cd: 5, stats: l => `dmg ${4+(l-1)*1.5} · r ${90+(l-1)*15}` },
   badge:    { name: 'ID Badge Orbit',   desc: 'Your badge circles you, smacking firmware.', cd: 5, stats: l => `${1+l} badges · dmg ${9+(l-1)*2}` },
   ping:     { name: 'Ping Storm',       desc: 'Lightning strikes the nearest printers and splashes around them.', cd: 1.6, stats: l => `${1+l} strikes · dmg ${22+(l-1)*6}` },
   keyboard: { name: 'Keyboard Boomerang', desc: 'Mechanical keyboard flies out, piercing everything.', cd: 1.4, stats: l => `dmg ${20+(l-1)*7} · pierces` },
@@ -476,6 +505,9 @@ const PDEF = {
   glasses: { name: 'Safety Glasses',     desc: '−8% damage taken per level. Blue-light approved.', stats: l => `−${l*8}% dmg taken` },
 };
 const PIDS = Object.keys(PDEF);
+const XDEF = { snack: { name: 'Vending Machine', desc: 'Nothing left to patch. Grab a snack instead.', stats: () => 'heals 50% HP' } };   // filler when the card pool runs dry
+const REROLLS = 3, BANISHES = 3;             // per admin and shift
+const COMBO_T = 2, COMBO = [[10, 'PAPER JAM'], [25, 'TONER RAMPAGE'], [50, 'SPOOLER OVERLOAD'], [100, 'PRINTOCALYPSE'], [250, 'UNPLUGGED'], [500, 'ROOT ACCESS'], [1000, 'GOD MODE (LEGIT)']];   // kill streaks: visual only, no points
 const LEGACY_P = { magnet: 'Badge Reel (retired in season 3)' };   // patch ids that only exist in archived scores
 const EDEF = {
   usb:    { hp: 6,   spd: 132, r: 9,  dmg: 4,  xp: 1, pts: 1,  name: 'Cursed USB' },
@@ -583,11 +615,13 @@ function hostMsg(d){              // host receives from a client
   else if (d.k === 'cls'){ const p = players.find(p => p.id === d.from); if (p && state === 'lobby'){ setClass(p, CHARS[clamp(d.cid|0, 0, 2)]); lobbyUpdate(); } }
   else if (d.k === 'rdy'){ const p = players.find(p => p.id === d.from); if (p && state === 'lobby'){ p.ready = !!d.v; lobbyUpdate(); } }
   else if (d.k === 'i'){ const p = players.find(p => p.id === d.from); if (p) p.in = { mx: clamp(d.mx,-1,1), my: clamp(d.my,-1,1) }; }
-  else if (d.k === 'pick'){ const p = players.find(p => p.id === d.from); if (p && p.offered && p.offered[d.n]) { applyCard(p, p.offered[d.n]); p.offered = null; p.pending--; if (p.pending <= 0) p.catchup = false; } }
+  else if (d.k === 'pick'){ const p = players.find(p => p.id === d.from); if (p && p.offered && p.offered[d.n] && (d.sq === undefined || d.sq === p.offSq)) { applyCard(p, p.offered[d.n]); p.offered = null; p.pending--; if (p.pending <= 0) p.catchup = false; } }
+  else if (d.k === 'reroll' || d.k === 'ban'){ const p = players.find(p => p.id === d.from); if (p && d.sq === p.offSq){ if (d.k === 'ban') banCard(p, d.n | 0); else rerollCards(p); } }
   else if (d.k === 'cont' || d.k === 'quit') applyHostCmd(d.k, d.from);
 }
 
 /* ---------- players ---------- */
+function newStat(){ return { w: {}, heal: 0, rev: 0, taken: 0, streak: 0 }; }   // shown after the run
 function addPlayer(ch, id, name){
   const p = {
     id: id || 0, name: name || (mode === 'solo' ? 'You' : 'You'), ch,
@@ -596,6 +630,7 @@ function addPlayer(ch, id, name){
     hp: ch.hp, maxhp: ch.hp, xp: 0, level: 1, next: 8, kills: 0,
     face: 0, iframe: 0, hitFlash: 0, dn: 0, rv: 0, in: { mx: 0, my: 0 }, offered: null, pending: 0,
     weapons: [{ id: ch.weapon, lvl: 1, t: .4, ang: 0 }], pass: {},
+    invT: 0, rvHold: 0, rr: REROLLS, bn: BANISHES, banned: [], offSq: 0, cb: 0, cbT: 0, stat: newStat(),
   };
   players.push(p);
   if (p.id === myId || mode === 'solo') me = p;
@@ -613,7 +648,7 @@ function newRun(ch){
   if (isHost()) addPlayer(ch, myId, pendingName);
   enemies = []; eprojs = []; projs = []; pickups = []; particles = []; texts = []; zaps = []; fx = [];
   t = 0; spawnT = 1.2; goonT = 95; bossT = 150; boss = null; bossN = 0; endless = false; winShown = false;
-  shake = 0; enemyId = 1;
+  shake = 0; enemyId = 1; specId = null;
   if (isHost()) for (let i = 0; i < 14; i++) spawnEnemy(pickType(), true);
 }
 
@@ -675,8 +710,9 @@ function addProj(p, x, y, ang, spd, dmg, life, kind, r, pierce, home){
   projs.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, dmg, life, kind, r: r || 5, pierce: pierce || 0, hit: [], home: home || 0, ang, own: p });
 }
 function wDmg(p, base){ return base * p.chDmg * (1 + .12 * (p.pass.dmg || 0)) * (1 + .02 * ((p.level || 1) - 1)); }   // +2 % per level
-function moveSpeed(p){ return p.speed * (1 + .08 * (p.pass.boots || 0)) * ((p.buffT || 0) > 0 ? 1.2 : 1); }   // boots + coffee rush
+function moveSpeed(p){ return p.speed * (1 + .08 * (p.pass.boots || 0)) * ((p.buffT || 0) > 0 ? 1.2 : 1) * (p.dn > 0 ? DOWN_SPEED : 1); }   // boots + coffee rush, crawling while downed
 function areaMul(p){ return p.chArea * (1 + .12 * (p.pass.area || 0)); }
+function shoutR(p, w){ return (90 + (w.lvl-1)*15) * areaMul(p); }
 function badgeN(p, w){ const d = p.pass.dual || 0; return 1 + w.lvl + (d >= 3 ? 1 : 0) + (d >= 5 ? 1 : 0); }   // Dual Monitor adds badges
 function badgeGeom(p){ const a = areaMul(p); return { R: 78, hr: 12 * a, sz: a }; }   // Zoom Lens grows the badges, not the orbit (close printers stay covered)
 function atkMul(p){ return 1 + .12 * (p.pass.atk || 0); }
@@ -691,9 +727,10 @@ function inkBurst(x, y, c, n){
     particles.push({ x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s, life: rnd(.25,.6), c, r: rnd(1.5,4) });
   }
 }
-function hurtEnemy(e, dmg, crit, srcP){
+function hurtEnemy(e, dmg, crit, srcP, wid){
   if (e.hp <= 0) return;
   if (!crit){ const p = srcP || me; const cc = 5 + 8 * ((p && p.pass.crit) || 0); if (Math.random() * 100 < cc){ crit = true; dmg *= 2; } }
+  if (wid && srcP && srcP.stat) srcP.stat.w[wid] = (srcP.stat.w[wid] || 0) + Math.min(dmg, e.hp);
   e.hp -= dmg; e.flash = .12;
   hitEvent(e.x, e.y, Math.round(dmg), crit);
   const from = srcP || me || players[0];
@@ -703,7 +740,7 @@ function hurtEnemy(e, dmg, crit, srcP){
 }
 function killEnemy(e, srcP){
   e.dead = true;
-  const killer = srcP || me; if (killer) killer.kills++;
+  const killer = srcP || me; if (killer){ killer.kills++; addCombo(killer); }
   runKills++; if (e.boss) runBosses++; runPts += EDEF[e.type].pts || 0;
   sndDie();
   inkBurst(e.x, e.y, e.type === 'golem' ? '#111' : '#33a4a', e.boss ? 60 : e.type === 'golem' ? 30 : 9);
@@ -720,10 +757,37 @@ function killEnemy(e, srcP){
     shake = 20;
     if (!winShown){ winShown = true; st = 2; }
     boss = null; bossT = t + 120;          // next boss (night shift) 2 minutes after a kill
+    recallOut();
   }
   if (!e.boss && Math.random() < .015) pickups.push({ x: e.x, y: e.y, kind: 'magnet', life: 999, bob: rnd(0,7) });
   if (!e.boss && Math.random() < .03) pickups.push({ x: e.x, y: e.y, kind: 'coffee', life: 999, bob: rnd(0,7) });
 }
+function recallOut(){                 // a boss kill brings everybody back who was OUT
+  const al = alivePlayers(); if (!al.length) return;
+  for (const q of players){
+    if (!q.out) continue;
+    const to = al[irnd(0, al.length - 1)];
+    q.x = clamp(to.x + rnd(-50, 50), 20, ARENA_W - 20); q.y = clamp(to.y + rnd(-50, 50), 20, ARENA_H - 20);
+    q.out = false; q.offered = null; q.pending += Math.max(0, teamLevel - q.level); q.level = teamLevel; q.catchup = q.pending > 0;   // missed cards: catch-up picks
+    bringBack(q); bigEvent(q.name + ' was restored from backup!', '#7cfc9b', q.x, q.y - 40);
+  }
+}
+function bringBack(q){ q.dn = 0; q.rv = 0; q.rvHold = 0; q.hp = Math.max(1, Math.round(q.maxhp * REVIVE_HP)); q.iframe = q.invT = REVIVE_INV; }
+function healPlayer(p, h){ const a = Math.max(0, Math.min(p.maxhp - p.hp, h)); p.hp += a; if (p.stat) p.stat.heal += a; return a; }
+function addCombo(p){
+  if (p.dn > 0 || p.out || !p.stat) return;
+  const was = p.cb; p.cb++; p.cbT = COMBO_T; if (p.cb > p.stat.streak) p.stat.streak = p.cb;
+  if (p === me) comboFx(was, p.cb);
+}
+const comboTier = n => { let i = -1; while (i + 1 < COMBO.length && n >= COMBO[i + 1][0]) i++; return i; };
+function comboFx(was, now){
+  const a = comboTier(was), b = comboTier(now); if (b <= a || !me) return;
+  texts = texts.filter(x => !x.combo);
+  texts.push({ combo: true, x: me.x, y: me.y - 58, s: `${COMBO[b][1]}! ×${COMBO[b][0]}`, life: 1.8, c: COMBO_C[b], big: true });
+  inkBurst(me.x, me.y, COMBO_C[b], 14 + b * 6); shake = Math.max(shake, 2 + b);
+  blip(420 + b * 110, .16, 'triangle', .05, 260);
+}
+const COMBO_C = ['#cfd8e8', '#54c8ff', '#7cfc9b', '#ffc857', '#ff9a3c', '#ff5566', '#e08bff'];
 function dropXp(x, y, v){
   if (pickups.length > 260){ const g = pickups[irnd(0, pickups.length - 1)]; if (g.kind === 'xp'){ g.v += v; return; } }
   pickups.push({ x, y, kind: 'xp', v, life: 999, bob: rnd(0,7) });
@@ -731,11 +795,12 @@ function dropXp(x, y, v){
 function hurtPlayer(p, dmg){
   if (!isHost() || p.dn > 0 || p.out || p.iframe > 0) return;
   const red = (1 - Math.min(.4, .08 * (p.pass.glasses || 0))) * (p.ch.dmgTaken || 1) * (p.reviving ? .5 : 1);
-  p.hp -= Math.max(1, dmg * red);
+  const loss = Math.max(1, dmg * red); if (p.stat) p.stat.taken += Math.min(loss, p.hp);
+  p.hp -= loss;
   p.iframe = .55; p.hitFlash = .3;
   if (p === me){ shake = Math.max(shake, 7); sndHurt(); }
   if (p.hp <= 0){
-    p.hp = 0; p.dn = 15; p.rv = 0;
+    p.hp = 0; p.dn = DOWN_T; p.rv = 0; p.rvHold = 0; p.cb = 0;
     if (alivePlayers().length === 0) st = 3;
     else { bigEvent(p.name + ' IS DOWN — rescue them!', '#ffc857', p.x, p.y - 40); blip(90,.3,'sawtooth',.07,-40); }
   }
@@ -760,8 +825,9 @@ function gainXp(p, v){
   }
   syncTeamXp();
 }
-function rollCards(p){
-  const pool = [];
+const cardKey = c => c.kind + ':' + c.id;
+function rollCards(p, avoid){
+  const pool = [], ok = c => !(p.banned || []).includes(cardKey(c));
   for (const id of WIDS){
     const have = p.weapons.find(w => w.id === id);
     if (!have && p.weapons.length < 6) pool.push({ kind: 'w', id, lvl: 1 });
@@ -772,10 +838,28 @@ function rollCards(p){
     if (lvl < 5) pool.push({ kind: 'p', id, lvl: lvl + 1 });
   }
   for (let i = pool.length - 1; i > 0; i--){ const j = irnd(0, i); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  return pool.slice(0, 3);
+  let out = pool.filter(ok);
+  if (avoid){ const old = avoid.map(cardKey); out = [...out.filter(c => !old.includes(cardKey(c))), ...out.filter(c => old.includes(cardKey(c)))]; }
+  out = out.slice(0, 3);
+  if (out.length < 3) out.push({ kind: 'x', id: 'snack', lvl: 1 });     // pool exhausted (everything maxed or banished)
+  return out;
+}
+function sendOffer(p){                // show the current offer to its admin (locally or over the network)
+  const m = { rr: p.rr, bn: p.bn, sq: p.offSq }; p.offT = 1.5;
+  if (p === me) showCards(p.offered, m);
+  else netSend({ k: 'cards', for: p.id, cards: p.offered, cu: p.catchup ? 1 : 0, ...m });
+}
+function newOffer(p, cards){ p.offered = cards; p.offSq++; sendOffer(p); }
+function rerollCards(p){ if (!p.offered || p.rr <= 0) return; p.rr--; newOffer(p, rollCards(p, p.offered)); }
+function banCard(p, n){               // never offer this weapon/patch again in this run; the other cards stay
+  const c = p.offered && p.offered[n]; if (!c || c.kind === 'x' || p.bn <= 0) return;
+  p.bn--; p.banned.push(cardKey(c));
+  const shown = p.offered.map(cardKey), next = rollCards(p, p.offered).find(x => !shown.includes(cardKey(x)));
+  newOffer(p, p.offered.flatMap((x, i) => i !== n ? [x] : next ? [next] : []));
 }
 function applyCard(p, c){
-  if (c.kind === 'w'){
+  if (c.kind === 'x') healPlayer(p, p.maxhp * .5);
+  else if (c.kind === 'w'){
     const have = p.weapons.find(w => w.id === c.id);
     if (have) have.lvl++; else p.weapons.push({ id: c.id, lvl: 1, t: .3, ang: 0 });
   } else {
@@ -783,7 +867,21 @@ function applyCard(p, c){
     if (c.id === 'coffee'){ p.maxhp += 20; p.hp = Math.min(p.maxhp, p.hp + 20); }
   }
 }
-function showCards(cards){           // local UI — this player chooses
+let cardMeta = { rr: 0, bn: 0, sq: 0 }, banMode = false, pickedSq = 0;
+function setBan(on){
+  banMode = on && cardMeta.bn > 0;
+  document.getElementById('cards').classList.toggle('ban', banMode);
+  document.getElementById('banHint').classList.toggle('hidden', !banMode);
+  const r = document.getElementById('btnReroll'), b = document.getElementById('btnBanish');
+  r.textContent = `⟳ REROLL [R] · ${cardMeta.rr} left`; r.disabled = cardMeta.rr <= 0;
+  b.textContent = banMode ? '✖ cancel banish [B]' : `🚫 BANISH [B] · ${cardMeta.bn} left`; b.disabled = cardMeta.bn <= 0; b.classList.toggle('on', banMode);
+}
+function toggleBan(){ setBan(!banMode); }
+function cardReroll(){ if (cardMeta.rr <= 0) return; if (isHost()) rerollCards(me); else netSend({ k: 'reroll', sq: cardMeta.sq }); }
+document.getElementById('btnReroll').onclick = cardReroll;
+document.getElementById('btnBanish').onclick = toggleBan;
+function showCards(cards, m){        // local UI — this player chooses
+  cardMeta = m || { rr: 0, bn: 0, sq: 0 };
   document.getElementById('lvlNum').textContent = me ? me.level : 1;
   document.getElementById('lvlSub').innerHTML = mode === 'solo' ? 'Choose a patch. <span style="color:#ffc857">The shift is paused.</span>'
     : me && me.catchup ? 'Catch-up patches for joining late — <span style="color:#ffc857">the others keep playing, you are protected meanwhile.</span>'
@@ -791,19 +889,21 @@ function showCards(cards){           // local UI — this player chooses
   const box = document.getElementById('cards'); box.innerHTML = '';
   for (let i = 0; i < cards.length; i++){
     const c = cards[i];
-    const def = c.kind === 'w' ? WDEF[c.id] : PDEF[c.id];
+    const def = (c.kind === 'w' ? WDEF : c.kind === 'x' ? XDEF : PDEF)[c.id];
     const el = document.createElement('button');
     el.className = 'lvlcard';
-    el.innerHTML = `<span class="key num">${i + 1}</span><div class="badge">${c.kind === 'w' ? (c.lvl > 1 ? 'UPGRADE' : 'NEW WEAPON') : 'PASSIVE'}</div>
-      <h3>${def.name}</h3><div class="lvlpips">${'▮'.repeat(c.lvl)}${'▯'.repeat(5 - c.lvl)}</div>
+    el.innerHTML = `<span class="key num">${i + 1}</span><div class="badge">${c.kind === 'w' ? (c.lvl > 1 ? 'UPGRADE' : 'NEW WEAPON') : c.kind === 'x' ? 'SNACK' : 'PASSIVE'}</div>
+      <h3>${def.name}</h3><div class="lvlpips">${c.kind === 'x' ? '&nbsp;' : '▮'.repeat(c.lvl) + '▯'.repeat(5 - c.lvl)}</div>
       <p>${def.desc}<br><span style="color:#54c8ff">${def.stats(c.lvl)}</span></p>`;
     el.onclick = () => {
-      document.getElementById('levelup').classList.add('hidden');
+      if (banMode){ if (c.kind === 'x') return; if (isHost()) banCard(me, i); else netSend({ k: 'ban', n: i, sq: cardMeta.sq }); return; }
+      document.getElementById('levelup').classList.add('hidden'); pickedSq = cardMeta.sq;
       if (isHost()){ applyCard(me, c); if (me){ me.offered = null; me.pending = Math.max(0, me.pending - 1); } }
-      else netSend({ k: 'pick', n: i });
+      else netSend({ k: 'pick', n: i, sq: cardMeta.sq });
     };
     box.appendChild(el);
   }
+  setBan(false);
   document.getElementById('levelup').classList.remove('hidden');
 }
 
@@ -819,8 +919,10 @@ function buildSnap(){
             p.level, p.kills, Math.round(p.xp), p.next,
             CHARS.findIndex(c => c.id === p.ch.id), wflat, p.pass.area || 0, p.name,
             Math.round(moveSpeed(p)),
-            PIDS.flatMap((id, i) => p.pass[id] ? [i, p.pass[id]] : [])];        // patches (server stores the final loadout)
+            PIDS.flatMap((id, i) => p.pass[id] ? [i, p.pass[id]] : []),        // patches (server stores the final loadout)
+            p.invT > 0 || p.catchup ? 1 : 0, p.cb || 0, Math.round((p.cbT || 0) * 10) / 10];
   });
+  if (st === 3) S.sd = players.map(p => [p.id, Object.entries(p.stat.w).map(([w, d]) => [w, Math.round(d)]), Math.round(p.stat.heal), p.stat.rev, Math.round(p.stat.taken), p.stat.streak]);
   S.e = enemies.map(e => [e.id, EIDS.indexOf(e.type), Math.round(e.x), Math.round(e.y), Math.round(e.hp)]);
   S.j = projs.map(pr => [Math.round(pr.x), Math.round(pr.y), ['cursor','toner','key'].indexOf(pr.kind), Math.round((pr.ang||0)*10)/10]);
   S.q = eprojs.map(pr => [Math.round(pr.x), Math.round(pr.y), pr.paper ? 1 : 0]);
@@ -839,18 +941,20 @@ function hostNetTick(dt){
     netEvents.h = []; netEvents.f = []; netEvents.ev = [];
     // dispatch card offers locally + remotely; game pauses while anyone is picking
     for (const p of players){
+      if (st === 2 || st === 3) break;                 // win / game-over screen first
       if (p.pending > 0 && !p.offered){
-        p.offered = rollCards(p); p.offT = 1.5;
         if (st === 0 && !p.catchup) st = 1;            // catch-up picks of late joiners don't freeze the team
-        if (p === me) showCards(p.offered);
-        else netSend({ k: 'cards', for: p.id, cards: p.offered, cu: p.catchup ? 1 : 0 });
-      } else if (p.offered && p !== me && (p.offT -= .05) <= 0){ p.offT = 1.5; netSend({ k: 'cards', for: p.id, cards: p.offered, cu: p.catchup ? 1 : 0 }); }
+        newOffer(p, rollCards(p));
+      } else if (p.offered && p !== me && (p.offT -= .05) <= 0) sendOffer(p);
     }
     if (st === 1 && players.every(p => p.pending <= 0 || p.catchup || p.out)) st = 0;
   }
 }
 // client applying card offers from host
-function clientCards(d){ if (d.for === myId && !cardsOpen()){ if (me) me.catchup = !!d.cu; showCards(d.cards); } }
+function clientCards(d){               // offers carry a sequence number: ignore repeats and offers already answered
+  if (d.for !== myId || d.sq <= pickedSq || (cardsOpen() && d.sq === cardMeta.sq)) return;
+  if (me) me.catchup = !!d.cu; showCards(d.cards, d);
+}
 function cardsOpen(){ return !document.getElementById('levelup').classList.contains('hidden'); }
 
 /* ---------- client snapshot application ---------- */
@@ -877,6 +981,7 @@ function applySnap(S){
     for (let i = 0; i < wflat.length; i += 3) p.weapons.push({ id: WIDS[wflat[i]], lvl: wflat[i+1], ang: wflat[i+2] });
     p.pass = { area: a[14] };
     if (Array.isArray(a[17])) for (let i = 0; i + 1 < a[17].length; i += 2) if (PIDS[a[17][i]]) p.pass[PIDS[a[17][i]]] = a[17][i + 1];
+    p.inv = !!a[18]; if (id === myId && (a[19] || 0) > (p.cb || 0)) comboFx(p.cb || 0, a[19]); p.cb = a[19] || 0; p.cbT = a[20] || 0;
     seen.add(id);
   }
   players = players.filter(p => seen.has(p.id) || p.id === myId);
@@ -899,6 +1004,7 @@ function applySnap(S){
     }
   }
   boss = enemies.find(e => e.boss) || null;
+  for (const [id, w, heal, rev, taken, streak] of S.sd || []){ const p = players.find(p => p.id === id); if (p) p.stat = { w: Object.fromEntries(w), heal, rev, taken, streak }; }
   // projectiles: rebuild each snapshot (fast movers, short lived — fine at 20Hz with smoothing)
   projs = S.j.map(a => ({ x: a[0], y: a[1], tx: a[0], ty: a[1], kind: ['cursor','toner','key'][a[2]], ang: a[3], r: 6, life: .12 }));
   eprojs = S.q.map(a => ({ x: a[0], y: a[1], tx: a[0], ty: a[1], life: .12, r: 5, paper: !!a[2] }));
@@ -935,6 +1041,17 @@ function statBlock(){
   for (const p of players) rows += `${p === me ? '▶ ' : ''}${escapeHtml(p.name)}: L${p.level} · ${p.kills} kills${p.out ? ' · <span style="color:#ff5566">OUT</span>' : p.dn > 0 ? ' · <span style="color:#ff5566">DOWNED</span>' : ''}<br>`;
   return rows;
 }
+const fmtN = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : Math.round(n).toLocaleString('en-US');
+function statTable(){                 // damage per weapon, healing, revives, damage taken, best streak
+  if (!players.some(p => p.stat)) return '';
+  return '<div class="dmgwrap">' + players.filter(p => p.stat).map(p => {
+    const w = Object.entries(p.stat.w).sort((a, b) => b[1] - a[1]), sum = w.reduce((a, x) => a + x[1], 0), top = w.length ? w[0][1] : 1;
+    return `<div class="dmgcard${p === me ? ' mine' : ''}"><h4>${escapeHtml(p.name)}<span>${fmtN(sum)} dmg</span></h4>`
+      + w.map(([id, d]) => `<div class="dmgrow" title="${(WDEF[id] || {}).name || ''}"><canvas class="wg" data-w="${WDEF[id] ? id : ''}" width="28" height="28"></canvas><div class="dmgbar"><i style="width:${Math.round(d / top * 100)}%"></i></div><b>${fmtN(d)} · ${Math.round(d / sum * 100)}%</b></div>`).join('')
+      + `<div class="dmgfoot">healed <b>${fmtN(p.stat.heal)}</b> · taken <b>${fmtN(p.stat.taken)}</b><br>best streak <b>×${p.stat.streak}</b>${mode === 'solo' ? '' : ` · revives <b>${p.stat.rev}</b>`}</div></div>`;
+  }).join('') + '</div>';
+}
+function drawGlyphs(sel){ for (const cv of document.querySelectorAll(sel)){ const c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); drawWeaponGlyph(7, 7, cv.dataset.w, c); } }   // 28 px canvas, 2x
 function showDead(title, why){
   if (state === 'dead') return;
   showRank(lastHs || (title === 'SIGNAL LOST' && ws && ws.readyState === 1 ? 'pending' : null));
@@ -942,14 +1059,14 @@ function showDead(title, why){
   state = 'dead';
   document.getElementById('deathTitle').textContent = title;
   document.getElementById('deadWhy').textContent = why;
-  document.getElementById('deadStats').innerHTML = statBlock();
+  document.getElementById('deadStats').innerHTML = statBlock() + statTable(); drawGlyphs('#deadStats canvas.wg');
   document.getElementById('dead').classList.remove('hidden');
 }
 function toStart(){
   for (const id of ['dead','win','levelup','lobby']) document.getElementById(id).classList.add('hidden');
   showStartStep();
   document.getElementById('start').classList.remove('hidden');
-  state = 'start'; mode = null; players = []; me = null; clientSnap = null; netBusy = false; keys.clear();
+  state = 'start'; mode = null; players = []; me = null; clientSnap = null; netBusy = false; keys.clear(); pickedSq = 0; specId = null;
   myReady = false; lateJoin = false; lobbyList = []; lastHs = null;
   if (location.protocol.startsWith('http')) loadScores();
   if (ws){ ws.onclose = ws.onerror = ws.onmessage = null; try { ws.close(); } catch(e){} ws = null; }
@@ -1041,7 +1158,12 @@ let hsData = null, hsTab = 'solo', hsSeasonIdx = 0;
 const fmtT = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 async function loadScores(){
   try { const r = await fetch('/api/highscores', { cache: 'no-store' }); if (r.ok) hsData = await r.json(); } catch(e){}
-  renderTeaser(); return hsData;
+  renderTeaser(); renderPtr(); return hsData;
+}
+function renderPtr(){                 // test server: make it obvious on every screen
+  const on = !!(hsData && hsData.ptr), b = document.getElementById('ptrBadge');
+  document.getElementById('ptrNote').classList.toggle('hidden', !on); b.classList.toggle('hidden', !on);
+  if (on){ document.getElementById('ptrVer').textContent = 'v' + hsData.version; b.textContent = `PTR · v${hsData.version} · test server`; document.title = 'PTR · CTRL-ALT-DEFEAT'; }
 }
 function renderTeaser(){
   const el = document.getElementById('hsTeaser'); if (!el) return;
@@ -1077,7 +1199,7 @@ function renderScores(){
        + (adminKey ? `<td><button class="xbtn" data-del="${r.id}" title="delete this score">✖</button></td>` : '') + `</tr>`;
   });
   $('hsTable').innerHTML = h;
-  for (const cv of document.querySelectorAll('#hsTable canvas.wg')){ const c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); drawWeaponGlyph(7, 7, cv.dataset.w, c); }   // 28 px canvas, 2x
+  drawGlyphs('#hsTable canvas.wg');
   for (const b of document.querySelectorAll('#hsTable .xbtn')) b.onclick = async () => {
     const e = rows.find(x => x.id === b.dataset.del); if (!e) return;
     if (!confirm(`Delete the ${byTime ? fmtT(e.time) : (e.score || 0) + ' pts'} score of ${e.players.map(p => p.n).join(', ')}?`)) return;
@@ -1137,7 +1259,7 @@ const MAN_BOOST = { mouse: 'Keyboard · Overclock · Critical Thinking (Zoom Len
   whip: 'Keyboard · Overclock · Zoom Lens (reach) · Critical Thinking' };
 const MAN_P = { coffee: '☕', dmg: '⌨️', atk: '⚡', boots: '👟', area: '🔍', xpup: '📚', dual: '🖥️', magnet: '🧲', crit: '🎯', glasses: '🥽' };
 const MAN_PICK = [
-  { kind: 'xp', name: 'RAM Stick', tags: ['XP'], desc: 'Dropped by every printer. Walk close and it flies to you (80 px pickup radius, more with Badge Reel). Fill the blue bar to level up.' },
+  { kind: 'xp', name: 'RAM Stick', tags: ['XP'], desc: 'Dropped by every printer. Walk close and it flies to you (80 px pickup radius, more with Zoom Lens). Fill the blue bar to level up.' },
   { kind: 'coffee', name: 'Hot Coffee', tags: ['+25 % HP', 'RUSH'], desc: 'Heals 25 % of your max HP and gives +20 % speed for 5 s. 3 % drop chance per printer, guaranteed from Toner Golems and the Main Printer.' },
   { kind: 'magnet', name: 'Surge Protector', tags: ['MAGNET'], desc: 'Pulls every RAM stick on the whole floor to you at once. 1.5 % drop chance per printer.' },
 ];
@@ -1170,7 +1292,7 @@ function renderManual(){
       card(icon, `<h3>${w.name}</h3><div class="mtags">${starters.length ? tg('START: ' + starters.join(', ').toUpperCase(), 'feature') : tg('LEVEL-UP CARD')}${tg(cd.toUpperCase())}</div>
         <p>${w.desc}</p><div class="mst"><b>Lvl 1</b> ${w.stats(1)}<br><b>Lvl 5</b> ${w.stats(5)}<br><b>boosted by</b> ${MAN_BOOST[id] || ''}</div>`);
     }
-    note.textContent = 'Every level-up offers 3 cards: a new weapon, a weapon upgrade or a patch. You can carry up to 6 weapons, each up to level 5. Weapons aim and fire on their own, and every level adds +2 % damage. In co-op the team shares one XP bar (+55 % XP needed per extra admin) and everybody picks at the same time.';
+    note.textContent = 'Every level-up offers 3 cards: a new weapon, a weapon upgrade or a patch. You can carry up to 6 weapons, each up to level 5. Weapons aim and fire on their own, and every level adds +2 % damage. In co-op the team shares one XP bar (+55 % XP needed per extra admin) and everybody picks at the same time. Each admin has 3 rerolls (R) and 3 banishes (B, removes a card for the rest of the shift).';
   } else if (manTab === 'patches'){
     for (const id of PIDS){
       const pd = PDEF[id];
@@ -1193,7 +1315,7 @@ function renderManual(){
       card(icon, `<h3>${ch.name}</h3><div class="mtags">${tg(ch.hp + ' HP')}${tg('SPEED ' + Math.round(ch.spd * (ch.spdMul || 1)))}${tg('START: ' + WDEF[ch.weapon].name.toUpperCase(), 'feature')}</div>
         <p>${ch.perk}</p>`);
     }
-    note.textContent = 'Downed admins can be rebooted: stand within 80 px of them for 2 s (the dashed circle) within 15 s — you take half damage while rebooting. After that they are OUT for the rest of the shift.';
+    note.textContent = 'Downed admins can be rebooted: stand within 80 px of them for 2 s (the dashed circle) within 25 s — several helpers are faster, and you take half damage while rebooting. Downed admins can crawl towards you, keep their reboot progress for 3 s and come back with 50 % HP and 3 s of protection. After 25 s they are OUT until the team destroys a Main Printer.';
   }
 }
 function openManual(tab){ if (tab) manTab = tab; document.getElementById('manual').classList.remove('hidden'); renderManual(); }
@@ -1450,7 +1572,7 @@ function startShift(){
 function afterWelcome(){
   document.getElementById('start').classList.add('hidden');
   showStartStep(); netBusy = false;
-  st = 0; myReady = false; lateJoin = false; lastHs = null;
+  st = 0; myReady = false; lateJoin = false; lastHs = null; pickedSq = 0; specId = null;
   if (isHost()) newRun(CHARS.find(c => c.id === pendingChar) || CHARS[0]);
   state = 'lobby';
   document.getElementById('lobby').classList.remove('hidden');
@@ -1470,12 +1592,14 @@ function movePlayer(p, mx, my, dt){
   p.iframe = Math.max(0, p.iframe - dt);
   p.hitFlash = Math.max(0, p.hitFlash - dt);
   if (p.buffT > 0) p.buffT -= dt;
+  if (p.invT > 0) p.invT -= dt;
+  if (p.cbT > 0 && (p.cbT -= dt) <= 0){ p.cbT = 0; p.cb = 0; }
 }
 function dualRoll(p){ return Math.random() < DUAL_CH[p.pass.dual || 0]; }
 function shoutPulse(p, w){
-  const R = (90 + (w.lvl-1)*20) * areaMul(p), dmg = wDmg(p, 4 + (w.lvl-1)*2);
+  const R = shoutR(p, w), dmg = wDmg(p, 4 + (w.lvl-1)*1.5);
   let hitAny = false;
-  for (const e of enemies) if (e.hp > 0 && dist(p.x, p.y, e.x, e.y) < R + e.r){ hurtEnemy(e, dmg, false, p); hitAny = true; }
+  for (const e of enemies) if (e.hp > 0 && dist(p.x, p.y, e.x, e.y) < R + e.r){ hurtEnemy(e, dmg, false, p, 'shout'); hitAny = true; }
   if (hitAny){ netEvents.f.push([Math.round(p.x), Math.round(p.y), Math.round(R), 2]); if (p === me) blip(90, .1, 'triangle', .035, 30); }
 }
 function updateWeapons(p, dt){
@@ -1518,8 +1642,8 @@ function fireWeapon(p, w, echo){
       for (const e of cands){
         zaps.push({ x: e.x, y: e.y, life: .18 }); netEvents.f.push([Math.round(e.x), Math.round(e.y), 0, 1]);
         const pd = wDmg(p, 22 + (l-1)*6), SR = 36 * areaMul(p);
-        hurtEnemy(e, pd, false, p);
-        for (const o of enemies) if (o !== e && o.hp > 0 && dist(e.x, e.y, o.x, o.y) < SR + o.r) hurtEnemy(o, pd * .4, false, p);   // splash
+        hurtEnemy(e, pd, false, p, 'ping');
+        for (const o of enemies) if (o !== e && o.hp > 0 && dist(e.x, e.y, o.x, o.y) < SR + o.r) hurtEnemy(o, pd * .4, false, p, 'ping');   // splash
         fx.push({ kind: 'zapring', x: e.x, y: e.y, life: .25, r: SR });
         netEvents.f.push([Math.round(e.x), Math.round(e.y), Math.round(SR), 2]);
       }
@@ -1535,7 +1659,7 @@ function fireWeapon(p, w, echo){
         if (dist(p.x, p.y, e.x, e.y) < range + e.r){
           let da = Math.abs(Math.atan2(e.y - p.y, e.x - p.x) - ca);
           if (da > Math.PI) da = Math.PI * 2 - da;
-          if (da < .8) hurtEnemy(e, wDmg(p, 24 + (l-1)*7), false, p);
+          if (da < .8) hurtEnemy(e, wDmg(p, 24 + (l-1)*7), false, p, 'whip');
         }
       }
       if (p === me) blip(320, .09, 'sawtooth', .04, 140); break; }
@@ -1553,24 +1677,25 @@ function update(dt){
   if (t > bossT && !boss && (!winShown || endless)) spawnBoss();
 
   for (const p of players){
-    let inp;
     if (p.out) continue;
-    if (p.dn > 0){ p.dn -= dt; if (p.dn <= 0){ p.dn = 0; p.hp = 0; p.out = true; bigEvent(p.name + ' is OUT for this shift', '#ff5566', p.x, p.y - 40); stAllCheck(); } movePlayer(p, 0, 0, dt); continue; }
-    if (p === me && mode !== 'client') inp = readLocalInput();
-    else inp = p.in || { mx: 0, my: 0 };
-    movePlayer(p, inp.mx, inp.my, dt);
+    const inp = p === me && mode !== 'client' ? readLocalInput() : p.in || { mx: 0, my: 0 };
+    movePlayer(p, inp.mx, inp.my, dt);                          // downed admins crawl
+    if (p.dn > 0){ p.dn -= dt; if (p.dn <= 0){ p.dn = 0; p.hp = 0; p.out = true; bigEvent(p.name + ' is OUT until the next boss kill', '#ff5566', p.x, p.y - 40); stAllCheck(); } continue; }
     updateWeapons(p, dt);
-    if (p.ch.regen && p.hp < p.maxhp) p.hp = Math.min(p.maxhp, p.hp + p.ch.regen * dt);
+    if (p.ch.regen && p.hp < p.maxhp) healPlayer(p, p.ch.regen * dt);
     if (p.catchup) p.iframe = Math.max(p.iframe, .3);           // late joiner picking catch-up cards
-    // revive check: another player standing near a downed one (reviver takes half damage meanwhile)
     p.reviving = false;
-    for (const q of players){
-      if (q.dn <= 0 || q === p) continue;
-      if (dist(p.x, p.y, q.x, q.y) < REVIVE_R){
-        q.rv = (q.rv || 0) + dt; p.reviving = true;
-        if (q.rv >= REVIVE_T){ q.dn = 0; q.rv = 0; q.hp = Math.max(1, Math.round(q.maxhp * .4)); bigEvent(q.name + ' rebooted!', '#7cfc9b', q.x, q.y - 40); blip(700,.15,'triangle',.06,300); }
-      } else q.rv = Math.max(0, (q.rv || 0) - dt * .5);
-    }
+  }
+  // revive: every helper in range adds progress (and takes half damage meanwhile); progress is kept for a moment
+  for (const q of players){
+    if (q.dn <= 0) continue;
+    const helpers = alivePlayers().filter(p => dist(p.x, p.y, q.x, q.y) < REVIVE_R);
+    if (helpers.length){
+      for (const p of helpers) p.reviving = true;
+      q.rv = (q.rv || 0) + dt * helpers.length; q.rvHold = REVIVE_KEEP;
+      if (q.rv >= REVIVE_T){ for (const p of helpers) p.stat.rev++; bringBack(q); bigEvent(q.name + ' rebooted!', '#7cfc9b', q.x, q.y - 40); blip(700,.15,'triangle',.06,300); }
+    } else if (q.rvHold > 0) q.rvHold -= dt;
+    else q.rv = Math.max(0, (q.rv || 0) - dt * .5);
   }
   updateEnemies(dt);
   updateProjectiles(dt);
@@ -1586,7 +1711,7 @@ function update(dt){
       }
       if (d < 22){
         if (u.kind === 'xp'){ gainXp(p, u.v); if (p === me) sndPickup(); }
-        else if (u.kind === 'coffee'){ const h = Math.round(p.maxhp * .25); p.hp = Math.min(p.maxhp, p.hp + h); p.buffT = 5;
+        else if (u.kind === 'coffee'){ const h = Math.round(p.maxhp * .25); healPlayer(p, h); p.buffT = 5;
           popText(p.x, p.y, `+${h} ☕ RUSH!`, '#7CFC9B'); blip(660,.1,'sine',.05,300); }
         else if (u.kind === 'magnet'){
           for (const q of pickups) if (q.kind === 'xp'){ const a = Math.atan2(p.y - q.y, p.x - q.x); q.x = p.x + Math.cos(a) * 60; q.y = p.y + Math.sin(a) * 60; }
@@ -1644,6 +1769,7 @@ function updateEnemies(dt){
   }
   enemies = enemies.filter(e => !e.dead);
 }
+const PROJ_W = { cursor: 'mouse', toner: 'toner', key: 'keyboard' };
 function updateProjectiles(dt){
   for (const p of projs){
     p.life -= dt;
@@ -1661,7 +1787,7 @@ function updateProjectiles(dt){
     for (const e of enemies){
       if (e.hp <= 0 || p.hit.includes(e)) continue;
       if (dist(p.x, p.y, e.x, e.y) < p.r + e.r){
-        hurtEnemy(e, p.dmg, false, p.own || me); p.hit.push(e);
+        hurtEnemy(e, p.dmg, false, p.own || me, PROJ_W[p.kind]); p.hit.push(e);
         if (p.pierce <= 0){ p.life = 0; break; }
         p.pierce--;
       }
@@ -1678,7 +1804,7 @@ function updateProjectiles(dt){
   eprojs = eprojs.filter(p => p.life > 0);
   // badge orbit contact (host)
   for (const p of players){
-    if (p.out) continue;
+    if (p.out || p.dn > 0) continue;
     for (const w of p.weapons){
       if (w.id !== 'badge') continue;
       const n = badgeN(p, w), { R, hr } = badgeGeom(p), cd = .6 / atkMul(p);
@@ -1689,7 +1815,7 @@ function updateProjectiles(dt){
           if (e.hp <= 0) continue;
           const key = 'b' + i;
           if ((e.hitCd[key] || 0) > t) continue;
-          if (dist(bx, by, e.x, e.y) < hr + e.r){ hurtEnemy(e, wDmg(p, 9 + (w.lvl-1)*2), false, p); e.hitCd[key] = t + cd; }
+          if (dist(bx, by, e.x, e.y) < hr + e.r){ hurtEnemy(e, wDmg(p, 9 + (w.lvl-1)*2), false, p, 'badge'); e.hitCd[key] = t + cd; }
         }
       }
     }
@@ -1720,7 +1846,7 @@ function clientTick(dt){
   for (const u of pickups){ u.bob += dt * 3; u.x += (u.tx - u.x) * es; u.y += (u.ty - u.y) * es; }
   for (const p of players){ if (p !== me){ p.x += (p.tx - p.x) * es; p.y += (p.ty - p.y) * es; } }
   // own movement prediction
-  if (me && me.dn <= 0 && !me.out){ const i = readLocalInput(); if (i.mx || i.my){ const m = Math.hypot(i.mx, i.my); me.x += (i.mx/m) * me.speed * dt; me.y += (i.my/m) * me.speed * dt; me.face = Math.atan2(i.my, i.mx); } }
+  if (me && !me.out){ const i = readLocalInput(); if (i.mx || i.my){ const m = Math.hypot(i.mx, i.my); me.x += (i.mx/m) * me.speed * dt; me.y += (i.my/m) * me.speed * dt; me.face = Math.atan2(i.my, i.mx); } }
   fxCleanup(dt);
 }
 
@@ -1784,9 +1910,10 @@ function drawAdmin(x, y, p, isMe){
   ctx.fillStyle = '#54c8ff'; ctx.fillRect(-5.5, 8.8, 11, 3.4);
   ctx.restore();
   // per-player effects (shout aura / badges)
-  for (const w of p.weapons){
+  if (p.inv || p.invT > 0 || p.catchup){ ctx.strokeStyle = `rgba(84,200,255,${.55 + .3 * Math.sin(t * 10)})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 24, 0, 7); ctx.stroke(); }   // protected
+  if (!(p.dn > 0 || p.out)) for (const w of p.weapons){
     if (w.id === 'shout'){
-      const R = (90 + (w.lvl-1)*20) * areaMul(p);
+      const R = shoutR(p, w);
       ctx.strokeStyle = 'rgba(255,200,87,.22)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
       ctx.fillStyle = 'rgba(255,200,87,.05)'; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
@@ -1845,11 +1972,29 @@ function drawWeaponGlyph(x, y, id, c = ctx){
   }
   c.restore();
 }
+/* ---------- spectating + minimap (local view only) ---------- */
+let specId = null;
+function specList(){ return players.filter(p => p !== me && !p.out); }
+function specTarget(){ const l = specList(); return l.find(p => p.id === specId) || l.find(p => p.dn <= 0) || l[0] || null; }
+function spectate(d){ const l = specList(); if (!l.length) return; const i = l.indexOf(specTarget()); specId = l[(i + d + l.length) % l.length].id; }
+let mapOn = true; try { mapOn = localStorage.getItem('cad-map') !== '0'; } catch(e){}
+function setMap(on){ mapOn = on; try { localStorage.setItem('cad-map', on ? '1' : '0'); } catch(e){} }
+const MAP_W = 170, MAP_H = Math.round(MAP_W * ARENA_H / ARENA_W);
+function drawMinimap(){
+  const k = MAP_W / ARENA_W, x0 = W - 16 - MAP_W, y0 = H - 40 - MAP_H, blink = Math.floor(performance.now() / 300) % 2;
+  const dot = (x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x0 + x * k, y0 + y * k, r, 0, 7); ctx.fill(); };
+  ctx.fillStyle = 'rgba(12,14,20,.72)'; ctx.fillRect(x0, y0, MAP_W, MAP_H); ctx.strokeStyle = '#39415a'; ctx.lineWidth = 1; ctx.strokeRect(x0, y0, MAP_W, MAP_H);
+  ctx.strokeStyle = 'rgba(232,236,245,.25)'; ctx.strokeRect(x0 + Math.max(0, cam.x) * k, y0 + Math.max(0, cam.y) * k, Math.min(W, ARENA_W) * k, Math.min(H, ARENA_H) * k);
+  for (const e of enemies) if (e.boss) dot(e.x, e.y, 5, blink ? '#ff5566' : '#a02f3c'); else if (e.type === 'golem') dot(e.x, e.y, 3, '#ff9a3c');
+  for (const p of players) if (!p.out && p !== me) dot(p.x, p.y, p.dn > 0 ? 4 : 3, p.dn > 0 ? (blink ? '#ffc857' : '#ff5566') : '#54c8ff');
+  if (me && !me.out) dot(me.x, me.y, 3.5, me.dn > 0 ? '#ffc857' : '#7cfc9b');
+  ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(138,147,168,.7)'; ctx.font = '700 9px ui-monospace,monospace'; ctx.fillText('[M]', x0 + 4, y0 + 11);
+}
 function render(){
   if (!me && mode !== 'client') return;
   ctx.clearRect(0, 0, W, H);
   const sx = shake ? rnd(-shake, shake) : 0, sy = shake ? rnd(-shake, shake) : 0;
-  const foc = me || players[0] || { x: ARENA_W/2, y: ARENA_H/2 };
+  const foc = (me && me.out && specTarget()) || me || players[0] || { x: ARENA_W/2, y: ARENA_H/2 };
   cam.x = clamp(foc.x - W / 2, 0, Math.max(0, ARENA_W - W));
   cam.y = clamp(foc.y - H / 2, 0, Math.max(0, ARENA_H - H));
   if (ARENA_W < W) cam.x = (ARENA_W - W) / 2;
@@ -1923,7 +2068,7 @@ function render(){
   const hpw = 210;
   ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(14, 14, hpw + 4, 20);
   ctx.fillStyle = me.dn > 0 ? '#553344' : '#ff5566'; ctx.fillRect(16, 16, hpw * clamp(me.hp/me.maxhp, 0, 1), 16);
-  ctx.fillStyle = '#fff'; ctx.fillText(me.out ? 'OUT — spectating your team' : me.dn > 0 ? `DOWNED — rescue! ${Math.ceil(me.dn)}s` : `HP ${Math.ceil(me.hp)}/${Math.round(me.maxhp)}`, 20, 30);
+  ctx.fillStyle = '#fff'; ctx.fillText(me.out ? 'OUT — back after a boss' : me.dn > 0 ? `DOWNED — crawl! ${Math.ceil(me.dn)}s` : `HP ${Math.ceil(me.hp)}/${Math.round(me.maxhp)}`, 20, 30);
   ctx.textAlign = 'center'; ctx.font = '700 20px ui-monospace,monospace';
   ctx.fillStyle = '#e8ecf5'; ctx.fillText(fmtTime(), W/2, 30);
   const sc = mode === 'client' ? liveScore : runPts + PTS_PER_SECOND * Math.floor(t);
@@ -1938,6 +2083,19 @@ function render(){
   ctx.textAlign = 'right'; ctx.font = '700 11px ui-monospace,monospace';
   let ry = 26;
   for (const p of players){ ctx.fillStyle = p === me ? '#7cfc9b' : '#8a93a8'; ctx.fillText(`${p.name}: ${p.kills}⌫ L${p.level}`, W - 16, ry); ry += 14; }
+  const tier = comboTier(me.cb || 0);
+  if (tier >= 0){                       // kill streak
+    ctx.textAlign = 'left'; ctx.fillStyle = COMBO_C[tier]; ctx.font = `700 ${16 + tier}px ui-monospace,monospace`; ctx.fillText(`×${me.cb}`, 16, 78);
+    const cw = ctx.measureText(`×${me.cb}`).width; ctx.font = '700 11px ui-monospace,monospace'; ctx.fillText(COMBO[tier][1], 24 + cw, 77);
+    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(16, 84, 120, 3); ctx.fillStyle = COMBO_C[tier]; ctx.fillRect(16, 84, 120 * clamp((me.cbT || 0) / COMBO_T, 0, 1), 3);
+  }
+  const spec = me.out && specTarget();
+  if (spec){
+    ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(10,12,18,.7)'; ctx.fillRect(W/2 - 225, H - 104, 450, 44);
+    ctx.fillStyle = '#54c8ff'; ctx.font = '700 14px ui-monospace,monospace'; ctx.fillText(`👁 ${spec.name} · ${spec.dn > 0 ? 'DOWN' : 'HP ' + Math.ceil(spec.hp) + '/' + Math.round(spec.maxhp)}`, W/2, H - 86);
+    ctx.fillStyle = '#8a93a8'; ctx.font = '400 11px ui-monospace,monospace'; ctx.fillText('◀ A / D ▶ switch admin · you return after the next boss kill', W/2, H - 69);
+  }
+  if (mapOn) drawMinimap();
   let wx2 = 16; ctx.textAlign = 'left';
   for (const w of me.weapons){
     ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(wx2, H - 64, 26, 26);

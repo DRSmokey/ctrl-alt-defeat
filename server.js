@@ -12,12 +12,14 @@ const crypto = require('crypto');
 
 const PORT = parseInt(process.argv[2] || '8091', 10);
 const ROOT = __dirname;
+const VERSION = '2.0.0-ptr.1';            // = package.json
+const PTR = process.env.PTR === '1';      // public test realm: own data, banner in the game, scores are for testing only
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
   '.json': 'application/json' };
 
 /* ---------------- persistent storage (data/*.json, atomic writes) ---------------- */
-const DATA_DIR = path.join(ROOT, 'data');
+const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data');
 const HS_FILE = path.join(DATA_DIR, 'highscores.json');
 const TK_FILE = path.join(DATA_DIR, 'tickets.json');
 function loadJson(file, def, valid) {
@@ -84,6 +86,7 @@ function readBody(req, res, max, cb) {
 /* ---------------- highscores (written by the server only) ---------------- */
 const HS_MAX = 20, MIN_RUN_S = 10;
 // Seasons: the current lists are ranked by points; finished seasons stay readable in `archive`.
+const RULES = 4;                       // see below
 const SEASON = 2, SEASON_NAME = 'Season 2 · ranked by points';
 let hs = loadJson(HS_FILE, { solo: [], multi: [] }, d => Array.isArray(d.solo) && Array.isArray(d.multi));
 if (!hs.season) {
@@ -92,12 +95,11 @@ if (!hs.season) {
     hs = { season: SEASON, name: SEASON_NAME, solo: [], multi: [],
       archive: [{ season: 1, name: 'Season 1 · ranked by time', rankedBy: 'time', solo: hs.solo, multi: hs.multi }] };
     saveJson(HS_FILE, hs); console.log('highscores: season 1 archived, season 2 started');
-  } else hs = { season: 1, name: 'Season 1 · ranked by points', rules: 3, solo: [], multi: [], archive: [] };   // fresh install
+  } else hs = { season: 1, name: 'Season 1 · ranked by points', rules: RULES, solo: [], multi: [], archive: [] };   // fresh install
 }
 hs.archive = hs.archive || [];
 // Rules version: bump RULES when balancing makes old scores incomparable. On start, a non-empty
-// current season is archived and the next season begins (season 3 = Dual Monitor + flatter XP curve).
-const RULES = 3;
+// current season is archived and the next season begins (3 = Dual Monitor + flatter XP curve, 4 = season 4 update).
 if (!hs.rules || hs.rules < RULES) {
   if (hs.solo.length + hs.multi.length) {
     hs.archive.unshift({ season: hs.season, name: hs.name, rankedBy: 'points', solo: hs.solo, multi: hs.multi });
@@ -106,6 +108,7 @@ if (!hs.rules || hs.rules < RULES) {
   }
   hs.rules = RULES; saveJson(HS_FILE, hs);
 }
+const hsOut = () => ({ ...hs, version: VERSION, ptr: PTR, ...(PTR ? { name: 'PTR · test scores (wiped at release)' } : {}) });
 const hsSort = (a, b) => (b.score - a.score) || (b.time - a.time) || (a.date - b.date);
 function insertScore(entry) {
   const list = entry.players.length > 1 ? 'multi' : 'solo';
@@ -127,7 +130,7 @@ const CLS = [
 ];
 const WIDS = ['mouse', 'toner', 'shout', 'badge', 'ping', 'keyboard', 'whip'];          // WDEF order
 const PIDS = ['coffee', 'dmg', 'atk', 'boots', 'area', 'xpup', 'dual', 'crit', 'glasses'];   // PDEF order
-const WDMG = { mouse: [14, 6], toner: [9, 3], shout: [4, 2], badge: [9, 2], ping: [22, 6], keyboard: [20, 7], whip: [24, 7] };   // base, +per level
+const WDMG = { mouse: [14, 6], toner: [9, 3], shout: [4, 1.5], badge: [9, 2], ping: [22, 6], keyboard: [20, 7], whip: [24, 7] };   // base, +per level
 const PTS = [1, 2, 3, 4, 6, 50, 1, 1000];          // points per printer type, EIDS order: usb inkjet router fax laser golem blob boss
 const PTS_PER_SECOND = 2;
 const MAX_HP_BONUS = 100, MAX_SPEED_MUL = 1.4 * 1.2, MAX_WEAPONS = 6, MAX_WLVL = 5;   // boots 5 x coffee rush
@@ -149,7 +152,7 @@ function witness(room, S) {
   if (t > (now - r.start) / 1000 + 3) flag('game clock ran faster than real time');
   for (const a of S.p) {
     if (!Array.isArray(a)) continue;
-    const [id, x, y, hp, mhp, , , , lv, kl, , , cid, wflat] = a;
+    const [id, x, y, hp, mhp, , dn, , lv, kl, , , cid, wflat] = a;
     const cls = CLS[cid];
     const name = cleanText(String(a[15] || 'Admin'), 16) || 'Admin';
     if (!cls) { flag('unknown class'); continue; }
@@ -166,8 +169,8 @@ function witness(room, S) {
     if (mhp > cls.hp + MAX_HP_BONUS + 1) flag(`${name}: max HP ${mhp} (limit ${cls.hp + MAX_HP_BONUS})`);
     if (hp > mhp + 1) flag(`${name}: HP ${hp} above max HP ${mhp}`);
     const prev = r.pos.get(id);
-    if (prev && Math.hypot(x - prev.x, y - prev.y) > cls.spd * MAX_SPEED_MUL * 1.1 * Math.max(0, t - prev.t) + 40) flag(`${name}: moved faster than possible`);
-    r.pos.set(id, { x, y, t });
+    if (prev && !prev.out && Math.hypot(x - prev.x, y - prev.y) > cls.spd * MAX_SPEED_MUL * 1.1 * Math.max(0, t - prev.t) + 40) flag(`${name}: moved faster than possible`);
+    r.pos.set(id, { x, y, t, out: dn < 0 });      // OUT admins re-enter next to the team after a boss kill
     r.kills.set(id, kl | 0);
     if ((lv | 0) > r.level) r.level = lv | 0;
     if (!Array.isArray(wflat) || wflat.length / 3 > MAX_WEAPONS) { flag(`${name}: too many weapons`); continue; }
@@ -283,7 +286,7 @@ function handleTickets(req, res, rest) {
 /* ---------------- HTTP: API + static (only the game page is served) ---------------- */
 function handleApi(req, res, p) {
   if (p === '/api/highscores') {
-    if (req.method === 'GET') return sendJson(res, 200, hs);
+    if (req.method === 'GET') return sendJson(res, 200, hsOut());
     return sendJson(res, 405, { error: 'scores are recorded by the server itself' });
   }
   let m = p.match(/^\/api\/highscores\/([a-f0-9]{16})$/);
@@ -294,7 +297,7 @@ function handleApi(req, res, p) {
     if (!hit) return sendJson(res, 404, { error: 'score not found' });
     saveJson(HS_FILE, hs);
     console.log(`score deleted: ${hit.time}s [${hit.players.map(p => p.n).join(', ')}]`);
-    return sendJson(res, 200, hs);
+    return sendJson(res, 200, hsOut());
   }
   if (p === '/api/admin' && req.method === 'GET') { if (requireAdmin(req, res)) sendJson(res, 200, { ok: true }); return; }
   m = p.match(/^\/api\/tickets(\/.*)?$/);
@@ -447,7 +450,7 @@ function handle(c, m) {
 
 process.on('uncaughtException', e => console.error('uncaught:', e));
 server.listen(PORT, () => {
-  console.log('CTRL-ALT-DEFEAT MP server up');
+  console.log(`CTRL-ALT-DEFEAT MP server up (v${VERSION}${PTR ? ', PTR' : ''})`);
   console.log('  open   http://THIS-IP:' + PORT);
   for (const ifs of Object.values(require('os').networkInterfaces()))
     for (const i of ifs || []) if (i.family === 'IPv4' && !i.internal) console.log('  e.g.   http://' + i.address + ':' + PORT);

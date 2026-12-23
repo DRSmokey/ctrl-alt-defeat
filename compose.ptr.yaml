@@ -1,0 +1,44 @@
+# Public test realm (PTR): a second instance next to the live game, with its own scores and tickets.
+# Layout: put this file as compose.yaml into its own directory, the game files into ./app:
+#   ctrl-alt-defeat-ptr/{compose.yaml,.env,app/{index.html,server.js},data/,secrets/admin_password}
+#   docker compose up -d
+# The code is mounted, not baked into an image: copy new files into ./app and node restarts itself
+# (this ends running shifts on the PTR).
+name: ctrl-alt-defeat-ptr
+services:
+  game:
+    image: node:22-alpine
+    command: ["node", "--watch", "/app/server.js", "8091"]
+    working_dir: /app
+    restart: unless-stopped
+    init: true
+    read_only: true
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 256m
+    pids_limit: 128
+    ports:
+      - "${BIND_IP:-0.0.0.0}:${PORT:-8092}:8091"       # LAN only
+    environment:
+      NODE_ENV: production
+      PTR: "1"
+      DATA_DIR: /data
+      ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+    volumes:
+      - ./app:/app:ro
+      - ./data:/data
+      - ./secrets/admin_password:/run/secrets/admin_password:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:8091/api/highscores || exit 1"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"

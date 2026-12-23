@@ -42,11 +42,16 @@ version and run `docker compose up -d --build` again. Options in `.env`: `PORT`,
 4. **Late joiners** get a short "shift already running" screen, pick a class and jump in next to the host.
 
 Controls: **WASD** / arrow keys to move, weapons fire automatically, **1** / **2** / **3** pick an
-upgrade on level-up (or click), **P** pauses (host only).
+upgrade on level-up (or click), **R** rerolls and **B** banishes a card (3 each per shift), **M** toggles
+the minimap, **A** / **D** switch the admin you spectate while OUT, **P** pauses (host only).
 The host tab runs the authoritative simulation — keep it open. Max 4 admins per room.
 If the host closes the tab, everyone gets a clean "HOST LOGGED OFF" screen.
 The same guide is shown in-game on the start screen, and the **📖 FIELD MANUAL** explains every
 printer, weapon, patch and pickup.
+
+**4. Test server (PTR) next to the live game:** `compose.ptr.yaml` runs a second instance (port 8092) with its
+own scores and tickets. The code is mounted instead of baked into an image, so updating it is a file copy —
+see the comments in the file. The game shows a PTR badge when the server runs with `PTR=1`.
 
 ## Highscores & anti-cheat
 Top 20, separately for **solo** and **multiplayer**, ranked by **points**: every destroyed printer
@@ -79,7 +84,12 @@ and must be updated when balancing changes.
 - **Dual Monitor** patch: each attack has a 15/30/45/60/80 % chance (level 1-5) to fire again ~0.12 s
   later (mouse/toner/keyboard slightly offset, whip strikes behind you, ping picks new targets,
   shout pulses twice); +1 ID badge at level 3 and 5. **Zoom Lens** also adds +20 % RAM pickup radius per level.
-- Coffee: 3 % drop, heals 25 % max HP, +20 % speed for 5 s. Revive: 80 px, 2 s, reviver takes half damage.
+- Coffee: 3 % drop, heals 25 % max HP, +20 % speed for 5 s. 
+- **Revive:** downed admins crawl at 25 % speed and have 25 s. A helper within 80 px needs 2 s (n helpers are
+  n times as fast, they take half damage meanwhile); progress is kept for 3 s. Back with 50 % HP and 3 s of
+  protection. Admins who are OUT return after the next boss kill; if nobody is standing, the shift ends.
+- **Kill streaks** are visual only (no points). After the shift everybody sees damage per weapon, healing,
+  damage taken, revives and best streak.
 - Balance is measured, not guessed: `npm run lab` (weapon DPS / passive effects) and
   `npm run lab:survival -- [file] [seeds]` (bot plays every class, survival time per class).
 
@@ -116,6 +126,7 @@ the anti-cheat limits in `server.js` (`CLS`, `WDMG`, ...) must match the game co
 ## Files
 - `index.html` — the whole game (host + client logic, lobby, highscores, helpdesk UI) in one page
 - `server.js` — static server, WebSocket room relay, anti-cheat witness, highscore/ticket/admin API
+- `compose.ptr.yaml` — second instance as public test realm
 - `Dockerfile`, `compose.yaml`, `.dockerignore`, `setup.sh` — hardened container setup
 - `start-local.command` — start the server locally and open the browser (macOS / Linux)
 - `tests/` — headless-browser and API test suites, balance labs (dev only)
