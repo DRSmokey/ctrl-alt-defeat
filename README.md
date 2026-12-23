@@ -41,7 +41,8 @@ version and run `docker compose up -d --build` again. Options in `.env`: `PORT`,
    turns green — the host presses **START SHIFT** (or "START ANYWAY" if someone forgot to ready up).
 4. **Late joiners** get a short "shift already running" screen, pick a class and jump in next to the host.
 
-Controls: **WASD** / arrow keys to move, weapons fire automatically, **P** pauses (host only).
+Controls: **WASD** / arrow keys to move, weapons fire automatically, **1** / **2** / **3** pick an
+upgrade on level-up (or click), **P** pauses (host only).
 The host tab runs the authoritative simulation — keep it open. Max 4 admins per room.
 If the host closes the tab, everyone gets a clean "HOST LOGGED OFF" screen.
 The same guide is shown in-game on the start screen, and the **📖 FIELD MANUAL** explains every

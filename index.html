@@ -40,6 +40,7 @@
   .lvlcard{background:var(--panel);border:1px solid #3a4460;border-radius:12px;padding:18px;width:230px;cursor:pointer;
     transition:transform .12s,border-color .12s;text-align:left;font-family:inherit;color:var(--ink)}
   .lvlcard:hover{transform:translateY(-5px);border-color:var(--amber)}
+  .lvlcard .num{float:right;font-size:14px;font-weight:700;padding:2px 9px;color:var(--amber);border-color:var(--amber)}
   .lvlcard .badge{font-size:10px;letter-spacing:2px;color:var(--amber)}
   .lvlcard h3{margin:4px 0 2px;font-size:16px}
   .lvlcard .lvlpips{font-size:11px;color:var(--lime);letter-spacing:2px;margin-bottom:8px}
@@ -257,7 +258,7 @@
           <li><b>The host's browser runs the game</b> — host, keep that tab open, or the shift ends for everyone.</li>
         </ol>
         <div class="ctl"><span class="key">WASD</span> / <span class="key">← ↑ → ↓</span> move &nbsp;·&nbsp; weapons fire <b>automatically</b> &nbsp;·&nbsp; collect green RAM for XP &nbsp;·&nbsp;
-          stand next to a downed colleague for 2 s to revive them &nbsp;·&nbsp; co-op shares one XP bar &nbsp;·&nbsp; <span class="key">P</span> pause (host only)<br>
+          stand next to a downed colleague for 2 s to revive them &nbsp;·&nbsp; co-op shares one XP bar &nbsp;·&nbsp; <span class="key">1</span> <span class="key">2</span> <span class="key">3</span> pick an upgrade &nbsp;·&nbsp; <span class="key">P</span> pause (host only)<br>
           Found a bug or have an idea? Open a ticket at the <b>🎫 HELPDESK</b>. Scores are verified by the server — tampering gets you disqualified.</div>
       </div>
     </div>
@@ -351,6 +352,7 @@
     <h1 style="font-size:26px">SYSTEM UPDATE ▸ LEVEL <span id="lvlNum">2</span></h1>
     <div class="tagline" style="margin-bottom:18px" id="lvlSub">Choose a patch.</div>
     <div id="cards"></div>
+    <div class="small">click a card or press <span class="key">1</span> <span class="key">2</span> <span class="key">3</span></div>
   </div>
 
   <div id="dead" class="overlay hidden">
@@ -426,6 +428,11 @@ addEventListener('keydown', e => {
   if (isField(e.target)) return;                 // typing in a form: no game controls (spaces work again)
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
   if (['levelup','dead','win'].includes(state)) return;
+  const pick = /^(?:Digit|Numpad)([1-3])$/.exec(e.code);      // level-up: 1/2/3 picks the card (a held key picks only once)
+  if (pick && state === 'playing' && cardsOpen() && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey){
+    const card = document.querySelectorAll('#cards .lvlcard')[pick[1] - 1];
+    if (card){ e.preventDefault(); card.click(); return; }
+  }
   keys.add(e.code);
   if (e.code === 'KeyP' && isHost() && (st === 0 || st === 4)) st = st === 0 ? 4 : 0;
   audio(); sendInput(true);
@@ -787,7 +794,7 @@ function showCards(cards){           // local UI — this player chooses
     const def = c.kind === 'w' ? WDEF[c.id] : PDEF[c.id];
     const el = document.createElement('button');
     el.className = 'lvlcard';
-    el.innerHTML = `<div class="badge">${c.kind === 'w' ? (c.lvl > 1 ? 'UPGRADE' : 'NEW WEAPON') : 'PASSIVE'}</div>
+    el.innerHTML = `<span class="key num">${i + 1}</span><div class="badge">${c.kind === 'w' ? (c.lvl > 1 ? 'UPGRADE' : 'NEW WEAPON') : 'PASSIVE'}</div>
       <h3>${def.name}</h3><div class="lvlpips">${'▮'.repeat(c.lvl)}${'▯'.repeat(5 - c.lvl)}</div>
       <p>${def.desc}<br><span style="color:#54c8ff">${def.stats(c.lvl)}</span></p>`;
     el.onclick = () => {
